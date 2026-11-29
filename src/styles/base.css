@@ -3991,3 +3991,17 @@ button {
   margin: 4px 0 0;
   line-height: 1.45;
 }
+
+/* Fretes: valor no card (verde quando tem valor, cinza quando é "consultar") */
+.frete-card__valor {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--cor-primaria);
+  margin: 4px 0 0;
+}
+
+.frete-card__valor--consultar {
+  font-size: 13px;
+  font-weight: 600;
+  color: #778;
+}
