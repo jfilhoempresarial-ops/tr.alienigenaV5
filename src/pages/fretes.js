@@ -273,9 +273,27 @@ export async function renderFretes(container, estadoInicial = null) {
   }
 }
 
+/**
+ * Valor do frete do jeito que veio da planilha:
+ *  "120" ou "120,50"     → "R$ 120/ton" (número puro = valor por tonelada)
+ *  "R$ 3.500 fechado"    → fica como está
+ *  vazio                 → "" (o card mostra "Consultar valor")
+ */
+function escaparHtmlFrete(txt) {
+  return String(txt).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+}
+
+function textoPreco(preco) {
+  const p = String(preco == null ? '' : preco).trim();
+  if (!p) return '';
+  if (/^[\d.,]+$/.test(p)) return `R$ ${p}/ton`;
+  return /r\$/i.test(p) ? p : `R$ ${p}`;
+}
+
 function renderCardFrete(frete) {
   const rota = `${frete.cidadeOrigem}/${frete.estadoOrigem} → ${frete.cidadeDestino}/${frete.estadoDestino}`;
-  const preco = frete.preco ? `R$ ${frete.preco}/ton` : 'Consultar valor';
+  const precoTexto = textoPreco(frete.preco);
+  const preco = precoTexto || 'Consultar valor';
   const peso = frete.pesoTon ? `${frete.pesoTon} toneladas` : '';
   const veiculos = (frete.veiculos || [frete.veiculo]).filter(Boolean).join(', ');
   const carrocerias = (frete.carrocerias || [frete.carroceria]).filter(Boolean).join(', ');
@@ -290,6 +308,7 @@ function renderCardFrete(frete) {
         <div>
           <p class="frete-card__rota">${rota}</p>
           <p class="frete-card__basico">${frete.carga}${frete.especie ? ` (${frete.especie})` : ''}</p>
+          <p class="frete-card__valor ${precoTexto ? '' : 'frete-card__valor--consultar'}">💰 ${precoTexto ? escaparHtmlFrete(precoTexto) : 'Valor: consultar'}</p>
           <p class="frete-card__implementos">🚛 ${veiculos}<br>📦 ${carrocerias}</p>
         </div>
         <span class="frete-card__seta">▾</span>
@@ -298,7 +317,7 @@ function renderCardFrete(frete) {
         <p><strong>Carga:</strong> ${frete.carga} (${frete.especie})</p>
         <p><strong>Veículos aceitos:</strong> ${veiculos}</p>
         <p><strong>Carrocerias aceitas:</strong> ${carrocerias}</p>
-        <p><strong>Valor:</strong> ${preco}</p>
+        <p><strong>Valor:</strong> ${escaparHtmlFrete(preco)}</p>
         ${peso ? `<p><strong>Peso:</strong> ${peso}</p>` : ''}
         ${frete.obs ? `<p><strong>Observação:</strong> ${frete.obs}</p>` : ''}
         <a href="https://wa.me/${NUMERO_COMERCIAL}?text=${mensagem}" target="_blank" rel="noopener" class="frete-card__whatsapp" onclick="event.stopPropagation()">💬 Falar no WhatsApp para fechar esse frete</a>
