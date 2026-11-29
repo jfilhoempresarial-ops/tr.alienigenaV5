@@ -3948,3 +3948,46 @@ button {
   padding: 8px 10px;
   margin: 0;
 }
+
+/* Fretes: filtros por implemento (veículo e carroceria), estado e cidade de saída */
+.fretes-pagina__painel-filtros {
+  background: var(--cor-branco);
+  border: 1px solid #e6ebe6;
+  border-radius: var(--radius);
+  padding: 12px 12px 4px;
+  margin-bottom: 14px;
+}
+
+.fretes-pagina__filtro-titulo {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #667;
+  margin: 4px 0 8px;
+}
+
+.fretes-pagina__limpar {
+  display: block;
+  margin: 0 0 10px auto;
+  background: none;
+  border: none;
+  color: #8a1c13;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.fretes-pagina__resultado {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--cor-primaria);
+  margin: 0 0 10px;
+}
+
+.frete-card__implementos {
+  font-size: 13px;
+  color: #555;
+  margin: 4px 0 0;
+  line-height: 1.45;
+}
