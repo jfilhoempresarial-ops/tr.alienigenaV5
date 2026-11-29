@@ -35,149 +35,201 @@ function obterDataAtualizacaoMaisRecente(fretes) {
   return primeiroComData ? primeiroComData.criadoEm : null;
 }
 
+/**
+ * A planilha vira um card por combinação veículo × carroceria (o mesmo frete
+ * aparecia 4, 6 vezes). Aqui junta de volta num card só por frete, com a
+ * lista de veículos e de carrocerias aceitos.
+ */
+function juntarFretes(lista) {
+  const porChave = new Map();
+  for (const f of lista) {
+    const chave = [
+      f.cidadeOrigem, f.estadoOrigem, f.cidadeDestino, f.estadoDestino,
+      f.carga, f.especie, f.preco, f.pesoTon, f.obs,
+    ].join('|');
+    if (!porChave.has(chave)) {
+      porChave.set(chave, { ...f, veiculos: [], carrocerias: [] });
+    }
+    const junto = porChave.get(chave);
+    if (f.veiculo && !junto.veiculos.includes(f.veiculo)) junto.veiculos.push(f.veiculo);
+    if (f.carroceria && !junto.carrocerias.includes(f.carroceria)) junto.carrocerias.push(f.carroceria);
+    if (f.isExemplo) junto.isExemplo = true;
+  }
+  return [...porChave.values()];
+}
+
+function cidadeDeSaida(f) {
+  return f.cidadeOrigem ? `${f.cidadeOrigem}/${f.estadoOrigem}` : '';
+}
+
+/** Conta quantos fretes têm cada valor (um frete pode ter vários veículos). */
+function contar(lista, pegarValores) {
+  const mapa = new Map();
+  lista.forEach((f) => {
+    new Set(pegarValores(f)).forEach((v) => {
+      if (v) mapa.set(v, (mapa.get(v) || 0) + 1);
+    });
+  });
+  return mapa;
+}
+
+function ordenarPorQuantidade(mapa) {
+  return [...mapa.keys()].sort((a, b) => mapa.get(b) - mapa.get(a) || a.localeCompare(b, 'pt-BR'));
+}
+
+function escaparAttr(txt) {
+  return String(txt || '').replace(/"/g, '&quot;');
+}
+
 export async function renderFretes(container, estadoInicial = null) {
   container.innerHTML = `<p class="loading">Carregando fretes...</p>`;
 
-  let fretes;
+  let brutos;
   try {
-    fretes = await buscarTodosFretes();
+    brutos = await buscarTodosFretes();
   } catch (erro) {
     container.innerHTML = `<p class="erro">Não foi possível carregar os fretes agora. Tente novamente.</p>`;
     console.error(erro);
     return;
   }
 
-  if (fretes.length === 0) {
+  if (brutos.length === 0) {
     container.innerHTML = `<p class="vazio">Nenhum frete disponível no momento.</p>`;
     return;
   }
 
-  const atualizadoEm = obterDataAtualizacaoMaisRecente(fretes);
+  const atualizadoEm = obterDataAtualizacaoMaisRecente(brutos);
+  const fretes = juntarFretes(brutos);
 
-  const porEstado = new Map();
-  fretes.forEach((f) => {
-    const uf = f.estadoOrigem || '??';
-    if (!porEstado.has(uf)) porEstado.set(uf, []);
-    porEstado.get(uf).push(f);
-  });
+  // Filtros: implemento (veículo e carroceria) + estado e cidade de saída
+  const filtro = {
+    veiculo: '',
+    carroceria: '',
+    estado: estadoInicial && fretes.some((f) => f.estadoOrigem === estadoInicial) ? estadoInicial : '',
+    cidade: '',
+  };
 
-  const ufsOrdenadas = [...porEstado.keys()].sort((a, b) => {
-    if (a === 'CE') return -1;
-    if (b === 'CE') return 1;
-    return a.localeCompare(b);
-  });
-
-  container.innerHTML = `
-    <section class="fretes-pagina">
-      <div id="carrossel-fretes" class="carrossel-categoria"></div>
-
-      <div class="fretes-pagina__header">
-        <h1>📦 ${fretes.length} frete${fretes.length !== 1 ? 's' : ''} disponíve${fretes.length !== 1 ? 'is' : 'l'}</h1>
-        <p>Filtre pelo estado e pelo tipo de veículo, e toque no frete para ver os detalhes</p>
-        <p class="fretes-pagina__atualizado">📅 Atualizado em: ${formatarDataHora(atualizadoEm)}</p>
-      </div>
-
-      <div class="fretes-pagina__filtros fretes-pagina__filtros--estados" id="fretes-filtro-estados">
-        <button class="chip chip--ativo" data-estado-geral="">🌐 Todos os estados</button>
-        ${ufsOrdenadas
-          .map((uf) => {
-            const nomeEstado = NOME_ESTADO[uf] || uf;
-            return `<button class="chip" data-estado-geral="${uf}">${nomeEstado} (${porEstado.get(uf).length})</button>`;
-          })
-          .join('')}
-      </div>
-
-      ${ufsOrdenadas
-        .map((uf) => {
-          // Ordenado por cidade de origem, pra manter uma sequência lógica
-          // dentro do estado mesmo sem sub-agrupamento por cidade.
-          const lista = [...porEstado.get(uf)].sort((a, b) => {
-            const cidadeA = a.cidadeOrigem || '';
-            const cidadeB = b.cidadeOrigem || '';
-            return cidadeA.localeCompare(cidadeB, 'pt-BR') || a.veiculo.localeCompare(b.veiculo);
-          });
-
-          const contagemPorVeiculo = new Map();
-          lista.forEach((f) => contagemPorVeiculo.set(f.veiculo, (contagemPorVeiculo.get(f.veiculo) || 0) + 1));
-          const veiculosOrdenados = [...contagemPorVeiculo.keys()].sort(
-            (a, b) => contagemPorVeiculo.get(b) - contagemPorVeiculo.get(a)
-          );
-
-          const nomeEstado = NOME_ESTADO[uf] || uf;
-
-          return `
-            <div class="fretes-pagina__grupo" id="estado-${uf}">
-              <h2 class="fretes-pagina__grupo-titulo">🚛 ${lista.length} frete${lista.length !== 1 ? 's' : ''} saindo de ${nomeEstado}</h2>
-
-              <div class="fretes-pagina__filtros" data-estado="${uf}">
-                <button class="chip chip--ativo" data-veiculo="">🌐 Todos</button>
-                ${veiculosOrdenados
-                  .map(
-                    (v) =>
-                      `<button class="chip" data-veiculo="${v}">${v} (${contagemPorVeiculo.get(v)})</button>`
-                  )
-                  .join('')}
-              </div>
-
-              <div class="fretes-pagina__lista" data-lista-estado="${uf}">
-                ${lista.map(renderCardFrete).join('')}
-              </div>
-            </div>
-          `;
-        })
-        .join('')}
-    </section>
-  `;
-
-  renderCarrosselBanners('carrossel-fretes', 'fretes');
-
-  container.querySelectorAll('.frete-card').forEach((card) => {
-    card.addEventListener('click', () => {
-      card.classList.toggle('frete-card--aberto');
-    });
-  });
-
-  container.querySelectorAll('.fretes-pagina__filtros:not(.fretes-pagina__filtros--estados)').forEach((filtro) => {
-    const uf = filtro.dataset.estado;
-    const listaEl = container.querySelector(`[data-lista-estado="${uf}"]`);
-    if (!listaEl) return;
-
-    filtro.querySelectorAll('.chip').forEach((chip) => {
-      chip.addEventListener('click', () => {
-        filtro.querySelectorAll('.chip').forEach((c) => c.classList.remove('chip--ativo'));
-        chip.classList.add('chip--ativo');
-
-        const veiculoEscolhido = chip.dataset.veiculo;
-        listaEl.querySelectorAll('.frete-card').forEach((card) => {
-          const bate = !veiculoEscolhido || card.dataset.veiculo === veiculoEscolhido;
-          card.classList.toggle('frete-card--oculto', !bate);
-        });
-      });
-    });
-  });
-
-  const filtroEstadosGeral = container.querySelector('#fretes-filtro-estados');
-  if (filtroEstadosGeral) {
-    filtroEstadosGeral.querySelectorAll('.chip').forEach((chip) => {
-      chip.addEventListener('click', () => {
-        filtroEstadosGeral.querySelectorAll('.chip').forEach((c) => c.classList.remove('chip--ativo'));
-        chip.classList.add('chip--ativo');
-
-        const ufEscolhida = chip.dataset.estadoGeral;
-        container.querySelectorAll('.fretes-pagina__grupo').forEach((grupo) => {
-          const ufGrupo = grupo.id.replace('estado-', '');
-          const bate = !ufEscolhida || ufGrupo === ufEscolhida;
-          grupo.style.display = bate ? '' : 'none';
-        });
-      });
-    });
+  function bate(f, ignorar) {
+    return (
+      (ignorar === 'veiculo' || !filtro.veiculo || f.veiculos.includes(filtro.veiculo)) &&
+      (ignorar === 'carroceria' || !filtro.carroceria || f.carrocerias.includes(filtro.carroceria)) &&
+      (ignorar === 'estado' || !filtro.estado || f.estadoOrigem === filtro.estado) &&
+      (ignorar === 'cidade' || !filtro.cidade || cidadeDeSaida(f) === filtro.cidade)
+    );
   }
 
-  if (estadoInicial) {
-    const alvo = container.querySelector(`#estado-${estadoInicial}`);
-    if (alvo) {
-      setTimeout(() => alvo.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
+  /** Uma linha de botões. Mostra só opções que têm frete com os outros filtros escolhidos. */
+  function linhaDeBotoes(titulo, campo, contagem, rotulo = (v) => v, rotuloTodos = '🌐 Todos') {
+    const opcoes = ordenarPorQuantidade(contagem).filter((v) => contagem.get(v) > 0 || v === filtro[campo]);
+    if (!opcoes.length && !filtro[campo]) return '';
+    return `
+      <p class="fretes-pagina__filtro-titulo">${titulo}</p>
+      <div class="fretes-pagina__filtros" data-campo="${campo}">
+        <button class="chip ${!filtro[campo] ? 'chip--ativo' : ''}" data-valor="">${rotuloTodos}</button>
+        ${opcoes
+          .map(
+            (v) =>
+              `<button class="chip ${filtro[campo] === v ? 'chip--ativo' : ''}" data-valor="${escaparAttr(v)}">${rotulo(v)} (${contagem.get(v) || 0})</button>`
+          )
+          .join('')}
+      </div>
+    `;
+  }
+
+  function render() {
+    const filtrados = fretes.filter((f) => bate(f));
+
+    const porEstado = new Map();
+    filtrados.forEach((f) => {
+      const uf = f.estadoOrigem || '??';
+      if (!porEstado.has(uf)) porEstado.set(uf, []);
+      porEstado.get(uf).push(f);
+    });
+    const ufsOrdenadas = [...porEstado.keys()].sort((a, b) => {
+      if (a === 'CE') return -1;
+      if (b === 'CE') return 1;
+      return a.localeCompare(b);
+    });
+
+    const algumFiltro = filtro.veiculo || filtro.carroceria || filtro.estado || filtro.cidade;
+
+    container.innerHTML = `
+      <section class="fretes-pagina">
+        <div id="carrossel-fretes" class="carrossel-categoria"></div>
+
+        <div class="fretes-pagina__header">
+          <h1>📦 ${fretes.length} frete${fretes.length !== 1 ? 's' : ''} disponíve${fretes.length !== 1 ? 'is' : 'l'}</h1>
+          <p>Escolha o seu implemento e a cidade de saída, e toque no frete para ver os detalhes</p>
+          <p class="fretes-pagina__atualizado">📅 Atualizado em: ${formatarDataHora(atualizadoEm)}</p>
+        </div>
+
+        <div class="fretes-pagina__painel-filtros">
+          ${linhaDeBotoes('🚛 Veículo', 'veiculo', contar(fretes.filter((f) => bate(f, 'veiculo')), (f) => f.veiculos))}
+          ${linhaDeBotoes('📦 Carroceria', 'carroceria', contar(fretes.filter((f) => bate(f, 'carroceria')), (f) => f.carrocerias), (v) => v, '🌐 Todas')}
+          ${linhaDeBotoes('🗺️ Estado de saída', 'estado', contar(fretes.filter((f) => bate(f, 'estado')), (f) => [f.estadoOrigem]), (uf) => NOME_ESTADO[uf] || uf)}
+          ${linhaDeBotoes('📍 Cidade de saída', 'cidade', contar(fretes.filter((f) => bate(f, 'cidade')), (f) => [cidadeDeSaida(f)]), (v) => v, '🌐 Todas')}
+          ${algumFiltro ? `<button class="fretes-pagina__limpar" id="fretes-limpar">✖ Limpar filtros</button>` : ''}
+        </div>
+
+        ${
+          filtrados.length
+            ? `<p class="fretes-pagina__resultado">${filtrados.length} frete${filtrados.length !== 1 ? 's' : ''} encontrado${filtrados.length !== 1 ? 's' : ''}</p>
+               ${ufsOrdenadas
+                 .map((uf) => {
+                   const lista = [...porEstado.get(uf)].sort((a, b) =>
+                     (a.cidadeOrigem || '').localeCompare(b.cidadeOrigem || '', 'pt-BR')
+                   );
+                   const nomeEstado = NOME_ESTADO[uf] || uf;
+                   return `
+                     <div class="fretes-pagina__grupo" id="estado-${uf}">
+                       <h2 class="fretes-pagina__grupo-titulo">🚛 ${lista.length} frete${lista.length !== 1 ? 's' : ''} saindo de ${nomeEstado}</h2>
+                       <div class="fretes-pagina__lista">
+                         ${lista.map(renderCardFrete).join('')}
+                       </div>
+                     </div>
+                   `;
+                 })
+                 .join('')}`
+            : `<p class="vazio">Nenhum frete com esse filtro agora. Tente outro implemento ou outra cidade.</p>`
+        }
+      </section>
+    `;
+
+    renderCarrosselBanners('carrossel-fretes', 'fretes');
+
+    container.querySelectorAll('.frete-card').forEach((card) => {
+      card.addEventListener('click', () => card.classList.toggle('frete-card--aberto'));
+    });
+
+    container.querySelectorAll('.fretes-pagina__filtros[data-campo]').forEach((linha) => {
+      const campo = linha.dataset.campo;
+      linha.querySelectorAll('.chip').forEach((chip) => {
+        chip.addEventListener('click', () => {
+          filtro[campo] = chip.dataset.valor;
+          // Mudou o estado: a cidade escolhida pode não ser mais desse estado
+          if (campo === 'estado' && filtro.cidade && !filtro.cidade.endsWith(`/${filtro.estado}`)) filtro.cidade = '';
+          render();
+        });
+      });
+    });
+
+    const limpar = container.querySelector('#fretes-limpar');
+    if (limpar) {
+      limpar.addEventListener('click', () => {
+        filtro.veiculo = '';
+        filtro.carroceria = '';
+        filtro.estado = '';
+        filtro.cidade = '';
+        render();
+      });
     }
+  }
+
+  render();
+
+  if (filtro.estado) {
+    const alvo = container.querySelector(`#estado-${filtro.estado}`);
+    if (alvo) setTimeout(() => alvo.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
   }
 }
 
@@ -185,24 +237,27 @@ function renderCardFrete(frete) {
   const rota = `${frete.cidadeOrigem}/${frete.estadoOrigem} → ${frete.cidadeDestino}/${frete.estadoDestino}`;
   const preco = frete.preco ? `R$ ${frete.preco}/ton` : 'Consultar valor';
   const peso = frete.pesoTon ? `${frete.pesoTon} toneladas` : '';
+  const veiculos = (frete.veiculos || [frete.veiculo]).filter(Boolean).join(', ');
+  const carrocerias = (frete.carrocerias || [frete.carroceria]).filter(Boolean).join(', ');
   const mensagem = encodeURIComponent(
-    `Olá! Vi no TRA da Estrada o frete de ${frete.carga} saindo de ${frete.cidadeOrigem}/${frete.estadoOrigem} para ${frete.cidadeDestino}/${frete.estadoDestino} (${frete.veiculo} / ${frete.carroceria}). Tenho interesse!`
+    `Olá! Vi no TRA da Estrada o frete de ${frete.carga} saindo de ${frete.cidadeOrigem}/${frete.estadoOrigem} para ${frete.cidadeDestino}/${frete.estadoDestino} (${veiculos} / ${carrocerias}). Tenho interesse!`
   );
 
   return `
-    <div class="frete-card ${frete.isExemplo ? 'frete-card--exemplo' : ''}" data-veiculo="${frete.veiculo}">
+    <div class="frete-card ${frete.isExemplo ? 'frete-card--exemplo' : ''}">
       ${frete.isExemplo ? '<span class="mini-card__tag-exemplo">EXEMPLO</span>' : ''}
       <div class="frete-card__resumo">
         <div>
           <p class="frete-card__rota">${rota}</p>
-          <p class="frete-card__basico">${frete.veiculo} • ${frete.carroceria} — ${frete.carga}</p>
+          <p class="frete-card__basico">${frete.carga}${frete.especie ? ` (${frete.especie})` : ''}</p>
+          <p class="frete-card__implementos">🚛 ${veiculos}<br>📦 ${carrocerias}</p>
         </div>
         <span class="frete-card__seta">▾</span>
       </div>
       <div class="frete-card__detalhe">
         <p><strong>Carga:</strong> ${frete.carga} (${frete.especie})</p>
-        <p><strong>Veículo:</strong> ${frete.veiculo}</p>
-        <p><strong>Carroceria:</strong> ${frete.carroceria}</p>
+        <p><strong>Veículos aceitos:</strong> ${veiculos}</p>
+        <p><strong>Carrocerias aceitas:</strong> ${carrocerias}</p>
         <p><strong>Valor:</strong> ${preco}</p>
         ${peso ? `<p><strong>Peso:</strong> ${peso}</p>` : ''}
         ${frete.obs ? `<p><strong>Observação:</strong> ${frete.obs}</p>` : ''}
