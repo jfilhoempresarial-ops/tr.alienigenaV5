@@ -40,6 +40,35 @@ function obterDataAtualizacaoMaisRecente(fretes) {
  * aparecia 4, 6 vezes). Aqui junta de volta num card só por frete, com a
  * lista de veículos e de carrocerias aceitos.
  */
+/**
+ * Na planilha às vezes vem tudo numa célula só:
+ * "Carreta LS 6 eixos / Bitrem 7 e 9 Eixos / Rodotrem 48 e 50 Ton".
+ * Aqui separa em itens (por "/", "," ou ";") e padroniza o jeito de escrever,
+ * pra "Bitrem 7 e 9 Eixos" e "Bitrem 7 e 9 eixos" virarem um botão só.
+ */
+const MINUSCULAS_IMPLEMENTO = ['e', 'de', 'da', 'do', 'com', 'eixo', 'eixos'];
+
+function arrumarImplemento(txt) {
+  return String(txt || '')
+    .trim()
+    .replace(/\s+/g, ' ')
+    .split(' ')
+    .map((p, i) => {
+      const baixa = p.toLowerCase();
+      if (/^[a-z]{1,2}$/i.test(p) && p === p.toUpperCase() && i > 0) return p; // LS, 4X2...
+      if (i > 0 && MINUSCULAS_IMPLEMENTO.includes(baixa)) return baixa;
+      return baixa.charAt(0).toUpperCase() + baixa.slice(1);
+    })
+    .join(' ');
+}
+
+function separarImplementos(valor) {
+  return String(valor || '')
+    .split(/[,;\/]/)
+    .map(arrumarImplemento)
+    .filter(Boolean);
+}
+
 function juntarFretes(lista) {
   const porChave = new Map();
   for (const f of lista) {
@@ -51,8 +80,12 @@ function juntarFretes(lista) {
       porChave.set(chave, { ...f, veiculos: [], carrocerias: [] });
     }
     const junto = porChave.get(chave);
-    if (f.veiculo && !junto.veiculos.includes(f.veiculo)) junto.veiculos.push(f.veiculo);
-    if (f.carroceria && !junto.carrocerias.includes(f.carroceria)) junto.carrocerias.push(f.carroceria);
+    separarImplementos(f.veiculo).forEach((v) => {
+      if (!junto.veiculos.includes(v)) junto.veiculos.push(v);
+    });
+    separarImplementos(f.carroceria).forEach((c) => {
+      if (!junto.carrocerias.includes(c)) junto.carrocerias.push(c);
+    });
     if (f.isExemplo) junto.isExemplo = true;
   }
   return [...porChave.values()];
