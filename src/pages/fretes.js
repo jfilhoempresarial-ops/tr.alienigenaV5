@@ -106,8 +106,15 @@ function contar(lista, pegarValores) {
   return mapa;
 }
 
-function ordenarPorQuantidade(mapa) {
-  return [...mapa.keys()].sort((a, b) => mapa.get(b) - mapa.get(a) || a.localeCompare(b, 'pt-BR'));
+/**
+ * Botões em ordem alfabética, pelo nome que aparece na tela
+ * (estado pelo nome: "Bahia, Ceará..."; não pela sigla).
+ * numeric: "Bitrem 7 eixos" vem antes de "Bitrem 9 eixos".
+ */
+function ordenarAlfabetica(valores, rotulo = (v) => v) {
+  return [...valores].sort((a, b) =>
+    String(rotulo(a)).localeCompare(String(rotulo(b)), 'pt-BR', { numeric: true, sensitivity: 'base' })
+  );
 }
 
 function escaparAttr(txt) {
@@ -153,7 +160,7 @@ export async function renderFretes(container, estadoInicial = null) {
 
   /** Uma linha de botões. Mostra só opções que têm frete com os outros filtros escolhidos. */
   function linhaDeBotoes(titulo, campo, contagem, rotulo = (v) => v, rotuloTodos = '🌐 Todos') {
-    const opcoes = ordenarPorQuantidade(contagem).filter((v) => contagem.get(v) > 0 || v === filtro[campo]);
+    const opcoes = ordenarAlfabetica(contagem.keys(), rotulo).filter((v) => contagem.get(v) > 0 || v === filtro[campo]);
     if (!opcoes.length && !filtro[campo]) return '';
     return `
       <p class="fretes-pagina__filtro-titulo">${titulo}</p>
