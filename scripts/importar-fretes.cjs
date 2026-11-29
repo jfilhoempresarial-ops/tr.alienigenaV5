@@ -53,8 +53,8 @@ function dividirLista(campo) {
   if (!campo) return [];
   return campo
     .toString()
-    .split(',')
-    .map((v) => v.trim())
+    .split(/[,;\/]/) // aceita "Rodotrem, Bitrem", "Rodotrem / Bitrem" ou "Rodotrem; Bitrem"
+    .map((v) => v.trim().replace(/\s+/g, ' '))
     .filter(Boolean);
 }
 
