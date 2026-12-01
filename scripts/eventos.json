@@ -223,5 +223,122 @@
     "imagemUrl": null,
     "origem": "robo-eventos",
     "encontradoEm": "2026-11-16"
+  },
+  {
+    "titulo": "Fórmula Truck 2027 – 1ª Etapa (Interlagos)",
+    "data": "2027-02-21",
+    "local": "São Paulo/SP",
+    "detalhes": [
+      "Data: 21/02/2027",
+      "Local: Autódromo de Interlagos, São Paulo/SP",
+      "Mais informações e ingressos no link",
+      "Fonte: oparana.com.br"
+    ],
+    "link": "https://oparana.com.br/esportes/bandeirada/formula-truck-divulga-o-calendario-para-2027-com-duas-etapas-no-pr/",
+    "imagemUrl": "https://uploads.oparana.com.br/2026/08/8-F-Truck-Lu-Flores.jpg",
+    "origem": "robo-eventos",
+    "encontradoEm": "2026-11-30"
+  },
+  {
+    "titulo": "Copa Truck 2027 – 1ª Etapa",
+    "data": "2027-03-14",
+    "local": "A definir",
+    "detalhes": [
+      "Data: 14/03/2027",
+      "Mais informações e ingressos no link",
+      "Fonte: f1mania.net"
+    ],
+    "link": "https://www.f1mania.net/outros/truck/copa-truck-anuncia-datas-do-calendario-2027/",
+    "imagemUrl": "https://www.f1mania.net/wp-content/uploads/2026/04/464267_1198172_20260412_dudabairros_17275.jpg",
+    "origem": "robo-eventos",
+    "encontradoEm": "2026-11-30"
+  },
+  {
+    "titulo": "Fórmula Truck 2027 – 3ª Etapa (Santa Cruz do Sul)",
+    "data": "2027-04-18",
+    "local": "Santa Cruz do Sul/RS",
+    "detalhes": [
+      "Data: 18/04/2027",
+      "Local: Autódromo de Santa Cruz do Sul, Santa Cruz do Sul/RS",
+      "Mais informações e ingressos no link",
+      "Fonte: gaz.com.br"
+    ],
+    "link": "https://www.gaz.com.br/formula-truck-tera-prova-em-santa-cruz-do-sul-em-18-de-abril/",
+    "imagemUrl": null,
+    "origem": "robo-eventos",
+    "encontradoEm": "2026-11-30"
+  },
+  {
+    "titulo": "Fórmula Truck 2027 – 4ª Etapa (Chapecó)",
+    "data": "2027-05-16",
+    "local": "Chapecó/SC",
+    "detalhes": [
+      "Data: 16/05/2027",
+      "Local: Autódromo de Chapecó, Chapecó/SC",
+      "Mais informações e ingressos no link",
+      "Fonte: revistapodium.com"
+    ],
+    "link": "https://www.revistapodium.com/2026/08/28/formula-truck-divulga-calendario-para-2027/",
+    "imagemUrl": null,
+    "origem": "robo-eventos",
+    "encontradoEm": "2026-11-30"
+  },
+  {
+    "titulo": "Fórmula Truck 2027 – 5ª Etapa (Cuiabá – Prova Noturna)",
+    "data": "2027-06-12",
+    "local": "Cuiabá/MT",
+    "detalhes": [
+      "Data: 12/06/2027",
+      "Mais informações e ingressos no link",
+      "Fonte: revistapodium.com"
+    ],
+    "link": "https://www.revistapodium.com/2026/08/28/formula-truck-divulga-calendario-para-2027/",
+    "imagemUrl": null,
+    "origem": "robo-eventos",
+    "encontradoEm": "2026-11-30"
+  },
+  {
+    "titulo": "Festa de São Cristóvão 2027 – Bênção dos Motoristas",
+    "data": "2027-07-25",
+    "local": "Diversas cidades do Brasil",
+    "detalhes": [
+      "Data: 25/07/2027",
+      "Entrada gratuita",
+      "Fonte: otempo.com.br"
+    ],
+    "link": "https://www.otempo.com.br/cidades/2026/7/24/bh-paroquia-sao-cristovao-celebra-76-edicao-de-sua-tradicional-festa-do-padroeiro",
+    "imagemUrl": "https://www.otempo.com.br/content/dam/otempo/editorias/cidades/2026/7/24/cidades-sao-cristovao-festa-padroeiro-1784935175.jpg",
+    "origem": "robo-eventos",
+    "encontradoEm": "2026-11-30"
+  },
+  {
+    "titulo": "Fórmula Truck 2027 – 6ª Etapa (Londrina)",
+    "data": "2027-08-15",
+    "local": "Londrina/PR",
+    "detalhes": [
+      "Data: 15/08/2027",
+      "Local: Autódromo de Londrina, Londrina/PR",
+      "Mais informações e ingressos no link",
+      "Fonte: portalanativa.com.br"
+    ],
+    "link": "https://www.portalanativa.com.br/2026/08/28/formula-truck-divulga-o-calendario-para-2027-com-duas-etapas-no-pr/",
+    "imagemUrl": "https://www.portalanativa.com.br/wp-content/uploads/2026/08/8-F-Truck-Lu-Flores.jpg",
+    "origem": "robo-eventos",
+    "encontradoEm": "2026-11-30"
+  },
+  {
+    "titulo": "Fórmula Truck 2027 – 7ª Etapa (Cascavel)",
+    "data": "2027-09-12",
+    "local": "Cascavel/PR",
+    "detalhes": [
+      "Data: 12/09/2027",
+      "Local: Autódromo Internacional de Cascavel, Cascavel/PR",
+      "Mais informações e ingressos no link",
+      "Fonte: gazetadoparana.com.br"
+    ],
+    "link": "https://gazetadoparana.com.br/artigo/novidades-e-diferencas-na-formula-truck-na-etapa-de-cascavel",
+    "imagemUrl": "https://gazetadoparana.com.br/storage/images/20260914190219_big_1080x1000_10.webp",
+    "origem": "robo-eventos",
+    "encontradoEm": "2026-11-30"
   }
 ]
