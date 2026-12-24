@@ -34,11 +34,12 @@ const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': 
 const CSS = `
 .cv-pag{max-width:760px;margin:0 auto;padding:18px 14px 60px;font-family:inherit}
 .cv-topo{background:linear-gradient(135deg,var(--cor-primaria-escura,#0f2d1a),var(--cor-primaria,#1c6e3a));color:#fff;border-radius:16px;padding:22px 18px;margin-bottom:16px}
-.cv-topo h1{margin:0 0 6px;font-size:1.6rem;line-height:1.15}
+.cv-topo h1{margin:0 0 6px;font-size:1.5rem;line-height:1.2}
+.cv-cta{display:inline-block;margin-top:12px;background:#a3e635;color:#0f2d1a;font-weight:900;font-size:1.05rem;border:0;border-radius:999px;padding:10px 20px;cursor:pointer;box-shadow:0 3px 10px rgba(0,0,0,.25)}
 .cv-topo p{margin:0;opacity:.92}
 .cv-preco{display:inline-block;margin-top:12px;background:#a3e635;color:#0f2d1a;font-weight:800;border-radius:999px;padding:6px 14px}
-.cv-passos{display:flex;gap:8px;margin:0 0 16px;flex-wrap:wrap}
-.cv-passos span{flex:1;min-width:120px;background:#fff;border-radius:10px;padding:8px 10px;font-size:.85rem;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.cv-passos{display:flex;gap:6px;margin:0 0 14px;flex-wrap:wrap}
+.cv-passos span{flex:1;min-width:120px;background:#fff;border-radius:8px;padding:5px 8px;font-size:.78rem;box-shadow:0 1px 3px rgba(0,0,0,.08)}
 .cv-box{background:#fff;border-radius:14px;padding:16px;margin-bottom:14px;box-shadow:0 1px 4px rgba(0,0,0,.08)}
 .cv-box h2{font-size:1.05rem;margin:0 0 10px}
 .cv-box label{display:block;font-size:.85rem;font-weight:600;margin:10px 0 4px}
@@ -53,36 +54,41 @@ const CSS = `
 .cv-btn:disabled{opacity:.6}
 .cv-aviso{font-size:.8rem;color:#555;margin-top:8px}
 .cv-erro{background:#fde8e8;color:#9b1c1c;border-radius:10px;padding:10px;margin-top:10px}
-.cv-folha{position:relative;background:#fff;color:#111;width:100%;max-width:700px;margin:0 auto;box-shadow:0 2px 10px rgba(0,0,0,.15);font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:1.45;overflow:hidden}
-.cv-folha .cab{display:flex;gap:18px;align-items:center;background:#f0f0f0;color:#111;padding:20px 22px;border-bottom:2px solid #111}
-.cv-folha .cab img{width:110px;height:130px;border-radius:4px;object-fit:cover;border:1px solid #999;flex:none}
-.cv-folha .cab h3{margin:0;font-size:22px;letter-spacing:.2px;color:#000}
-.cv-folha .cab .tit{color:#333;font-weight:700;margin:3px 0 8px}
+.cv-folha{position:relative;background:#fff;color:#222;width:100%;max-width:700px;margin:0 auto;box-shadow:0 2px 10px rgba(0,0,0,.15);font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:1.45;overflow:hidden}
+.cv-folha .onda{position:absolute;pointer-events:none}
+.cv-folha .onda.o1{top:-10px;right:-10px;width:62%}
+.cv-folha .onda.o2{bottom:-10px;right:-10px;width:42%;transform:rotate(180deg)}
+.cv-folha .cab{position:relative;display:flex;gap:16px;align-items:flex-start;justify-content:space-between;padding:26px 28px 6px}
+.cv-folha .cab h3{margin:0;font-family:'Arial Black','Segoe UI Black',Arial,sans-serif;font-weight:900;font-size:clamp(24px,7vw,40px);line-height:1;letter-spacing:1.5px;color:#111;text-transform:uppercase}
+.cv-folha .cab .tit{color:#555;font-weight:700;margin:6px 0 4px;font-size:13px}
 .cv-folha .cab .ct{font-size:12px;color:#333;line-height:1.6}
-.cv-folha .corpo{padding:14px 22px 26px}
-.cv-folha h4{margin:16px 0 6px;font-size:13px;font-weight:800;letter-spacing:.8px;color:#000;border-bottom:1px solid #111;padding-bottom:3px}
-.cv-folha ul{margin:4px 0 0 18px;padding:0}
-.cv-folha .exp{margin-top:8px}
-.cv-folha .exp b{display:block;color:#000}
-.cv-folha .exp small{color:#555}
-.cv-folha .rod{text-align:center;font-size:9px;color:#aaa;padding:0 0 10px}
+.cv-folha .cab img{width:30%;max-width:170px;aspect-ratio:5/6;border-radius:12px;object-fit:cover;flex:none;position:relative}
+.cv-folha .corpo{position:relative;padding:4px 28px 26px}
+.cv-folha h4{margin:16px 0 6px;font-size:13px;font-weight:900;letter-spacing:1px;color:#1a1a1a;background:#cbc6bf;border-radius:7px;padding:5px 12px}
+.cv-folha .tx{margin:0 4px}
+.cv-folha ul{margin:2px 0 0 20px;padding:0}
+.cv-folha .exp{margin:8px 4px 0}
+.cv-folha .exp .emp{font-weight:900;font-size:14px;color:#111}
+.cv-folha .exp .lin{margin:2px 0 0 16px}
+.cv-folha .exp .ativ{display:flex;gap:10px;margin:2px 0 0 16px}
+.cv-folha .exp .ativ ul{margin:0 0 0 16px}
+.cv-folha .rod{position:relative;text-align:center;font-size:9px;color:#aaa;padding:0 0 10px}
 .cv-marca{position:absolute;inset:0;pointer-events:none;display:flex;flex-direction:column;justify-content:space-around;align-items:center;overflow:hidden}
 .cv-marca span{transform:rotate(-30deg);font-size:30px;font-weight:900;color:rgba(200,30,30,.18);white-space:nowrap;letter-spacing:1px}
 .cv-marca img{position:absolute;top:50%;left:50%;width:72%;max-width:460px;transform:translate(-50%,-50%) rotate(-12deg);opacity:.22}
 .cv-arqs{display:flex;gap:8px;flex-wrap:wrap}
-.cv-arqs label{flex:1;min-width:140px;margin:0;text-align:center;background:#e9efe9;border-radius:12px;padding:12px;font-weight:700;cursor:pointer}
+.cv-arqs label{flex:1;min-width:130px;margin:0;text-align:center;background:#e9efe9;border-radius:8px;padding:8px;font-size:.88rem;font-weight:600;cursor:pointer}
 .cv-arqs input{display:none}
 .cv-ok{font-size:.85rem;color:#1c6e3a;font-weight:700;margin-top:6px}
-.cv-modos{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
-.cv-modos button[data-modo]{min-width:30%}
-.cv-modos button{flex:1;border:2px solid #cfd6cf;background:#fff;border-radius:14px;padding:12px 8px;font:inherit;font-weight:800;cursor:pointer;color:#1a1a1a}
-.cv-modos button small{display:block;font-weight:500;font-size:.78rem;color:#555;margin-top:2px}
+.cv-modos{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+.cv-modos button{flex:0 1 auto;border:1.5px solid #cfd6cf;background:#fff;border-radius:8px;padding:6px 12px;font:inherit;font-size:.88rem;font-weight:600;cursor:pointer;color:#1a1a1a}
+.cv-modos button small{display:none}
 .cv-modos button.on{border-color:var(--cor-primaria,#1c6e3a);background:#eaf6ec}
 .cv-turbo{background:#fffbea;border:2px dashed #e0b400}
 .cv-pix{text-align:center}
 .cv-pix img{width:230px;height:230px}
 .cv-pix textarea{font-size:.75rem;min-height:70px}
-@media (max-width:520px){.cv-folha .cab{gap:12px;padding:14px}.cv-folha .cab img{width:84px;height:100px}.cv-folha .cab h3{font-size:17px}.cv-folha .corpo{padding:10px 14px 20px}.cv-folha{font-size:12px}}
+@media (max-width:520px){.cv-folha .cab{gap:10px;padding:18px 14px 4px}.cv-folha .corpo{padding:4px 14px 20px}.cv-folha .exp .ativ{display:block}.cv-folha{font-size:12px}}
 `;
 
 function chips(nome, lista) {
@@ -105,17 +111,18 @@ export function renderCurriculo(container) {
   <style>${CSS}</style>
   <section class="cv-pag">
     <div class="cv-topo">
-      <h1>📄 Currículo profissional pronto</h1>
-      <p style="font-weight:700;margin-bottom:6px">Pra motorista, ajudante, operador de máquina ou qualquer função.</p>
-      <p>Monta um currículo novo ou conserta o teu: troca empresa, atualiza a CNH, muda a foto. Fica pronto em poucos minutos e tu vê como ficou antes de pagar.</p>
-      <span class="cv-preco">${PRECO} no Pix</span>
+      <h1>📄 Monte teu currículo por apenas ${PRECO}!</h1>
+      <p>Currículo profissional, com foto, pronto em poucos minutos. Pra motorista, ajudante, operador ou qualquer função. Tu vê como ficou antes de pagar.</p>
+      <button type="button" class="cv-cta" id="cv-cta">👉 Clique aqui e monte agora</button>
     </div>
-    <div class="cv-modos"><button type="button" data-modo="novo" class="on">🆕 Fazer currículo novo<small>preenche teus dados</small></button><button type="button" data-modo="consertar">🔧 Consertar meu currículo<small>manda o teu e diz o que mudar</small></button><button type="button" data-modo="enviar">📨 Só enviar pra TRA<small>grátis: manda o teu currículo</small></button></div>
+    <div class="cv-modos"><button type="button" data-modo="novo" class="on">🆕 Fazer novo<small>preenche teus dados</small></button><button type="button" data-modo="consertar">🔧 Consertar o meu<small>manda o teu e diz o que mudar</small></button><button type="button" data-modo="enviar">📨 Só enviar<small>grátis: manda o teu currículo</small></button></div>
     <div class="cv-passos"><span>1️⃣ Preenche ou manda o teu currículo</span><span>2️⃣ Vê a prévia pronta</span><span>3️⃣ Paga ${PRECO} no Pix</span><span>4️⃣ Baixa o PDF</span></div>
     <div id="cv-etapa"></div>
     <div id="cv-res"></div>
   </section>`;
   etapaForm(container);
+  const cta = container.querySelector('#cv-cta');
+  if (cta) cta.onclick = () => { const alvo = container.querySelector('.cv-modos'); if (alvo) alvo.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
   let pedido = ''; try { pedido = new URLSearchParams(location.search).get('modo') || ''; } catch (e) {}
   if (['novo', 'consertar', 'enviar'].includes(pedido)) {
     const r0 = rascLer();
@@ -152,10 +159,10 @@ const textoBotao = () => (st.modo === 'consertar' ? '🔧 Consertar meu currícu
 function etapaForm(container) {
   const el = container.querySelector('#cv-etapa');
   el.innerHTML = `
-  <form id="cv-form">
+  <form id="cv-form" autocomplete="on" novalidate>
     <div class="cv-box" data-so="novo enviar">
       <h2>🎯 Pra qual trabalho é o currículo?</h2>
-      <div class="cv-modos" style="flex-wrap:wrap;margin:0">${Object.entries(AREAS).map(([k, v]) => `<button type="button" data-area-bt="${k}" style="min-width:45%"${k === 'motorista' ? ' class="on"' : ''}>${v}</button>`).join('')}</div>
+      <div class="cv-modos" style="flex-wrap:wrap;margin:0">${Object.entries(AREAS).map(([k, v]) => `<button type="button" data-area-bt="${k}" ${k === 'motorista' ? ' class="on"' : ''}>${v}</button>`).join('')}</div>
     </div>
     <div class="cv-box">
       <h2 id="cv-arq-tit">📎 Já tem currículo? (opcional)</h2>
@@ -174,9 +181,9 @@ function etapaForm(container) {
     <div class="cv-box" data-so="novo enviar">
       <h2>🙋 Teus dados</h2>
       <label>Nome completo</label><input type="text" name="nome" autocomplete="name">
-      <label>Cidade / Estado</label><input type="text" name="cidade" placeholder="Ex.: Sobral-CE">
-      <label>WhatsApp</label><input type="tel" name="telefone" placeholder="(88) 9 9999-9999">
-      <label>E-mail (se tiver)</label><input type="email" name="email">
+      <label>Cidade / Estado</label><input type="text" name="cidade" placeholder="Ex.: Sobral-CE" autocomplete="address-level2">
+      <label>WhatsApp</label><input type="tel" name="telefone" placeholder="(88) 9 9999-9999" autocomplete="tel-national" inputmode="tel">
+      <label>E-mail (se tiver)</label><input type="text" name="email" autocomplete="email" inputmode="email" autocapitalize="off">
       <label>Idade (se quiser colocar)</label><input type="text" name="idade" inputmode="numeric">
       <label>Estudou até (escolaridade)</label><input type="text" name="escolaridade" placeholder="Ex.: Ensino médio completo">
       <label>📷 Tua foto pro currículo (de frente, rosto bem visível)</label>
@@ -279,6 +286,7 @@ function etapaForm(container) {
   el.querySelector('#cv-form').onsubmit = async (e) => {
     e.preventDefault();
     const fd = new FormData(e.target), msg = el.querySelector('#cv-msg'), bt = e.target.querySelector('button[type=submit]');
+    if (!el.querySelector('#cv-lgpd').checked) { msg.innerHTML = '<div class="cv-erro">⚠️ Marque a autorização aqui em cima do botão.</div>'; return; }
     const pedido = String(fd.get('pedido') || '').trim();
     if (st.modo === 'enviar') {
       if (!st.arquivo) { msg.innerHTML = '<div class="cv-erro">⚠️ Manda a foto ou o PDF do teu currículo lá em cima.</div>'; return; }
@@ -329,34 +337,46 @@ function etapaForm(container) {
   };
 }
 
+// 〰️ linhas cinza onduladas (enfeite do modelo, canto de cima e de baixo)
+function ondas() {
+  let p = '';
+  for (let k = 0; k < 14; k++) { const d = k * 9; p += `<path d="M ${40 + d} 0 C ${120 + d} ${60 + d / 2}, ${60 + d} ${140 + d / 3}, ${260} ${180 + d}" fill="none" stroke="#9a9a9a" stroke-width="0.7" opacity="0.55"/>`; }
+  return p;
+}
 function folha(cv, comMarca) {
   const L = (a) => (Array.isArray(a) ? a : String(a || '').split(/[,;]\s*/)).map((x) => String(x || '').trim()).filter(Boolean);
   const sec = (t, h) => (h ? `<h4>${t}</h4>${h}` : '');
-  const exps = (cv.experiencias || []).filter((x) => x && (x.empresa || x.cargo)).map((x) => `<div class="exp"><b>${esc(x.empresa)}${x.cargo ? ' · ' + esc(x.cargo) : ''}</b>${x.periodo ? `<small>${esc(x.periodo)}</small>` : ''}${L(x.atividades).length ? `<ul>${L(x.atividades).map((a) => `<li>${esc(a)}</li>`).join('')}</ul>` : ''}</div>`).join('');
-  const contato = [cv.idade ? cv.idade + (/\d$/.test(cv.idade) ? ' anos' : '') : '', cv.cidade, cv.telefone ? 'Telefone: ' + cv.telefone : '', cv.email ? 'E-mail: ' + cv.email : ''].filter(Boolean).map(esc).join('<br>');
-  const foto = st.foto || 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#ddd"/><circle cx="50" cy="38" r="18" fill="#aaa"/><rect x="22" y="62" width="56" height="30" rx="15" fill="#aaa"/></svg>');
+  const p = (t) => `<p class="tx">${esc(t)}</p>`, ul = (a) => `<ul>${a.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>`;
+  const exps = (cv.experiencias || []).filter((x) => x && (x.empresa || x.cargo)).map((x) => `<div class="exp"><div class="emp">• ${esc(x.empresa || x.cargo)}</div>` +
+    (x.empresa && x.cargo ? `<div class="lin"><b>Função:</b> ${esc(x.cargo)}</div>` : '') + (x.periodo ? `<div class="lin"><b>Período de atuação:</b> ${esc(x.periodo)}</div>` : '') +
+    (L(x.atividades).length ? `<div class="ativ"><b style="white-space:nowrap">Atividades exercidas:</b>${ul(L(x.atividades))}</div>` : '') + '</div>').join('');
+  const contato = [cv.idade ? cv.idade + (/\d$/.test(cv.idade) ? ' anos' : '') : '', cv.cidade, cv.telefone, cv.email].filter(Boolean).map(esc).join('<br>');
+  const nome = String(cv.nome || '').trim().split(/\s+/), n1 = nome[0] || '', n2 = nome.slice(1).join(' ');
+  const foto = st.foto || 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 120"><rect width="100" height="120" fill="#e5e5e5"/><circle cx="50" cy="45" r="20" fill="#b5b5b5"/><rect x="20" y="72" width="60" height="40" rx="20" fill="#b5b5b5"/></svg>');
+  const cnhCursos = [cv.cnh ? 'CNH ' + String(cv.cnh).replace(/^CNH\s*/i, '') : '', ...L(cv.cursos)].filter(Boolean);
+  const onda = `viewBox="0 0 300 260" xmlns="http://www.w3.org/2000/svg"`;
   return `<div class="cv-folha" id="cv-folha">
-    <div class="cab">${st.foto || st.modo !== 'consertar' ? `<img src="${foto}" alt="">` : ''}<div><h3>${esc(cv.nome || '')}</h3><div class="tit">${esc(cv.titulo || '')}</div><div class="ct">${contato}</div></div></div>
+    <svg class="onda o1" ${onda}>${ondas()}</svg><svg class="onda o2" ${onda}>${ondas()}</svg>
+    <div class="cab"><div><h3>${esc(n1)}${n2 ? '<br>' + esc(n2) : ''}</h3><div class="tit">${esc(cv.titulo || '')}</div><div class="ct">${contato}</div></div>${st.foto || st.modo !== 'consertar' ? `<img src="${foto}" alt="">` : ''}</div>
     <div class="corpo">
-      ${sec('RESUMO PROFISSIONAL', cv.resumo ? `<p style="margin:0">${esc(cv.resumo)}</p>` : '')}
-      ${sec('OBJETIVO', cv.objetivo ? `<p style="margin:0">${esc(cv.objetivo)}</p>` : '')}
-      ${sec('ESCOLARIDADE', cv.escolaridade ? `<p style="margin:0">${esc(cv.escolaridade)}</p>` : '')}
-      ${sec(cv.area === 'outra' ? 'FORMAÇÃO E CURSOS' : 'HABILITAÇÃO E CURSOS', [cv.cnh ? 'CNH ' + esc(String(cv.cnh).replace(/^CNH\s*/i, '')) : '', ...L(cv.cursos).map(esc)].filter(Boolean).length ? `<p style="margin:0">${[cv.cnh ? 'CNH ' + esc(String(cv.cnh).replace(/^CNH\s*/i, '')) : '', ...L(cv.cursos).map(esc)].filter(Boolean).join(' · ')}</p>` : '')}
-      ${sec('VEÍCULOS QUE DIRIGE', L(cv.veiculos).length ? `<p style="margin:0">${L(cv.veiculos).map(esc).join(', ')}</p>` : '')}
-      ${sec('MÁQUINAS QUE OPERA', L(cv.maquinas).length ? `<p style="margin:0">${L(cv.maquinas).map(esc).join(', ')}</p>` : '')}
-      ${sec('HABILIDADES', L(cv.habilidades).length ? `<p style="margin:0">${L(cv.habilidades).map(esc).join(' · ')}</p>` : '')}
-      ${sec('EXPERIÊNCIA', exps)}
-      ${sec('ROTAS QUE CONHECE', cv.rotas ? `<p style="margin:0">${esc(cv.rotas)}</p>` : '')}
-      ${sec('COMPETÊNCIAS', L(cv.competencias).length ? `<ul>${L(cv.competencias).map((a) => `<li>${esc(a)}</li>`).join('')}</ul>` : '')}
-      ${sec('DISPONIBILIDADE', cv.disponibilidade ? `<p style="margin:0">${esc(cv.disponibilidade)}</p>` : '')}
-      ${sec('INFORMAÇÕES ADICIONAIS', L(cv.extras).length ? `<ul>${L(cv.extras).map((a) => `<li>${esc(a)}</li>`).join('')}</ul>` : '')}
+      ${sec('OBJETIVO', cv.objetivo ? p(cv.objetivo) : '')}
+      ${sec('RESUMO PROFISSIONAL', cv.resumo ? p(cv.resumo) : '')}
+      ${sec('EXPERIÊNCIA PROFISSIONAL', exps)}
+      ${sec('ESCOLARIDADE', cv.escolaridade ? p(cv.escolaridade) : '')}
+      ${sec(cv.area === 'outra' ? 'FORMAÇÃO E CURSOS' : 'HABILITAÇÃO E CURSOS', cnhCursos.length ? ul(cnhCursos) : '')}
+      ${sec('VEÍCULOS QUE DIRIGE', L(cv.veiculos).length ? p(L(cv.veiculos).join(', ')) : '')}
+      ${sec('MÁQUINAS QUE OPERA', L(cv.maquinas).length ? p(L(cv.maquinas).join(', ')) : '')}
+      ${sec('HABILIDADES', L(cv.habilidades).length ? ul(L(cv.habilidades)) : '')}
+      ${sec('COMPETÊNCIAS', L(cv.competencias).length ? ul(L(cv.competencias)) : '')}
+      ${sec('ROTAS QUE CONHECE', cv.rotas ? p(cv.rotas) : '')}
+      ${sec('DISPONIBILIDADE', cv.disponibilidade ? p(cv.disponibilidade) : '')}
+      ${sec('INFORMAÇÕES ADICIONAIS', L(cv.extras).length ? ul(L(cv.extras)) : '')}
     </div>
     <div class="rod">feito na TRA · tralienigena.com.br</div>
     ${comMarca ? `<div class="cv-marca"><img src="/images/et-tra-marca.png" alt="">${'<span>REPRODUÇÃO PROIBIDA · TR ALIENÍGENA</span>'.repeat(7)}</div>` : ''}
   </div>`;
 }
 
-// 📨 Só enviou pra TRA (grátis): confirma, mostra as vagas e oferece o currículo profissional
 function etapaEnviado(pag) {
   pag.querySelector('#cv-etapa').style.display = 'none';
   const el = pag.querySelector('#cv-res');
@@ -415,7 +435,7 @@ function etapaPrevia(pag) {
     try {
       const r = await fetch('/api/curriculo-pix', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: st.cv.email, nome: st.cv.nome, plano: st.turbo ? 'turbo' : 'simples' }) });
       const j = await r.json();
-      if (!r.ok || !j.id) throw new Error(j.erro || 'Não deu certo agora.');
+      if (!r.ok || !j.id) throw new Error((j.erro || 'Não deu certo agora.') + (j.detalhe ? ' (Mercado Pago: ' + j.detalhe + ')' : ''));
       j.em = Date.now(); rascSalvar({ pix: j });
       mostrarPix(pag, j);
     } catch (err) {
