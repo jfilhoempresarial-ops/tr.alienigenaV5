@@ -12,6 +12,7 @@ const LINKS_MENU = [
   { href: '/grupos-whatsapp', label: 'Grupos de WhatsApp' },
   { href: '/credito-tra', label: 'Crédito TRA' },
   { href: '/ranking', label: 'Ranking das Empresas' },
+  { href: '/curriculo', label: 'Currículo Pronto' },
   // Itens que aparecem só no menu lateral (não entram na barra horizontal do desktop).
   { href: '#', label: 'Toxicológico', apenasMenuLateral: true },
   { href: 'https://lojadoalienigena.com.br', label: 'Loja do Motorista', apenasMenuLateral: true, externo: true },

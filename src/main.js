@@ -25,6 +25,7 @@ import { renderContato } from './pages/contato.js';
 import { renderCreditoTRA } from './pages/credito-tra.js';
 import { renderRankingEmpresas } from './pages/ranking-empresas.js';
 import { renderStatus } from './pages/status.js';
+import { renderCurriculo } from './pages/curriculo.js';
 import { renderTickerCotacoes } from './components/ticker-cotacoes.js';
 import { iniciarAnalytics, registrarPagina } from './services/analytics.js';
 
@@ -51,6 +52,7 @@ const ROTAS_FIXAS = {
   ranking: renderRankingEmpresas,
   mapa: renderMapa,
   status: renderStatus, // painel dos robôs e do site (não aparece no menu)
+  curriculo: renderCurriculo, // 📄 currículo de motorista pronto (R$ 9,90 no Pix)
 };
 
 function router() {
