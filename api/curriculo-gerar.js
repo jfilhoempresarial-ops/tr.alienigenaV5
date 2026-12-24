@@ -24,14 +24,19 @@ export default async function handler(req, res) {
   let b;
   try { b = await lerCorpo(req); } catch (e) { return responder(res, 400, { erro: e.message }); }
   const dados = b.dados || {};
+  const conserto = b.modo === 'consertar';
+  const pedido = String(b.pedido || '').slice(0, 3000);
   const texto = JSON.stringify(dados).slice(0, 8000);
-  const conteudo = [{ type: 'text', text: 'DADOS PREENCHIDOS PELO MOTORISTA:\n' + texto }];
+  const conteudo = conserto ? [] : [{ type: 'text', text: 'DADOS PREENCHIDOS PELO MOTORISTA:\n' + texto }];
   const arq = b.arquivo; // { tipo: 'image/jpeg' | 'application/pdf', base64 }
   if (arq && arq.base64 && String(arq.base64).length < 7e6) {
     if (/^image\/(jpeg|png|webp)$/.test(arq.tipo)) conteudo.unshift({ type: 'image', source: { type: 'base64', media_type: arq.tipo, data: arq.base64 } });
     else if (arq.tipo === 'application/pdf') conteudo.unshift({ type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: arq.base64 } });
-    conteudo.push({ type: 'text', text: 'Acima está o currículo antigo dele. Junte as informações do currículo antigo com as do formulário (o formulário vale mais se houver conflito).' });
+    conteudo.push({ type: 'text', text: conserto
+      ? 'Acima está o currículo atual do motorista. CONSERTE este currículo: mantenha TODAS as informações dele, fazendo SÓ as mudanças pedidas abaixo. Informação nova que ele escreveu no pedido pode entrar (ele mesmo deu). Se ele pedir pra tirar algo, tire. Se uma parte do pedido não der pra entender, deixe aquela parte como estava. Pedidos sobre a foto você ignora (a foto é tratada à parte).\n\nO QUE ELE PEDIU PRA MUDAR:\n' + (pedido || '(nada escrito: só trocar a foto; mantenha tudo como está, só corrigindo a ortografia)')
+      : 'Acima está o currículo antigo dele. Junte as informações do currículo antigo com as do formulário (o formulário vale mais se houver conflito).' });
   }
+  if (conserto && !(arq && arq.base64)) return responder(res, 400, { erro: 'Manda a foto ou o PDF do teu currículo.' });
   if (!Object.values(dados).some((v) => String(v || '').trim()) && !arq) return responder(res, 400, { erro: 'Preencha seus dados ou mande o currículo antigo.' });
   try {
     const r = await fetch('https://api.anthropic.com/v1/messages', {
