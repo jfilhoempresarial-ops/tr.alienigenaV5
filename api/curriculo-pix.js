@@ -4,7 +4,7 @@ import { lerCorpo, responder, PRECO_CURRICULO, PRECO_TURBO } from './_curriculo-
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') return responder(res, 405, { erro: 'Use POST.' });
-  const token = process.env.MP_ACCESS_TOKEN;
+  const token = tokenMp();
   if (!token) return responder(res, 503, { erro: 'O pagamento ainda não está liberado. Tente mais tarde.' });
   let b = {};
   try { b = await lerCorpo(req); } catch (e) {}
@@ -36,4 +36,9 @@ export default async function handler(req, res) {
   }
   return responder(res, 502, { erro: 'Não consegui gerar o Pix agora. Tente de novo.', detalhe: String(ultimo).slice(0, 200) });
 
+}
+
+// 🔑 limpa a chave do Mercado Pago (espaço, quebra de linha, aspas ou "Bearer" colados por engano na Vercel)
+function tokenMp() {
+  return String(process.env.MP_ACCESS_TOKEN || '').replace(/^\s*["']?\s*(Bearer\s+)?/i, '').replace(/["']?\s*$/, '').replace(/\s+/g, '');
 }
