@@ -15,11 +15,12 @@ REGRAS:
 - "titulo" é a função principal em poucas palavras (ex.: "Motorista Carreteiro · CNH E", "Operador de Retroescavadeira", "Ajudante de Motorista", "Auxiliar de Logística").
 - O tempo de experiência informado pode entrar no título ou no objetivo (ex.: "com 8 anos de experiência").
 - "veiculos" = veículos que dirige (só motorista). "maquinas" = máquinas que opera. "habilidades" = o que sabe fazer (ajudante: o que já fez, ex.: carga e descarga; outra função: as habilidades). Tipo de obra do operador vai em "extras".
+- "estadoCivil", "endereco" (rua, número e bairro) e "telRecado" (telefone pra recado, com o nome de quem atende se tiver) como a pessoa informou.
 - "escolaridade" como a pessoa informou, escrito direito (ex.: "Ensino médio completo").
 - "resumo" e "competencias" ficam vazios aqui.
 - Se faltar alguma informação, deixe o campo vazio ("" ou []).
 Responda APENAS com um JSON válido, sem texto antes ou depois, neste formato:
-{"nome":"","titulo":"","cidade":"","telefone":"","email":"","idade":"","escolaridade":"","resumo":"","objetivo":"","cnh":"","cursos":[""],"veiculos":[""],"maquinas":[""],"habilidades":[""],"experiencias":[{"empresa":"","cargo":"","periodo":"","atividades":[""]}],"competencias":[""],"rotas":"","disponibilidade":"","extras":[""]}`;
+{"nome":"","titulo":"","estadoCivil":"","endereco":"","cidade":"","telefone":"","telRecado":"","email":"","idade":"","escolaridade":"","resumo":"","objetivo":"","cnh":"","cursos":[""],"veiculos":[""],"maquinas":[""],"habilidades":[""],"experiencias":[{"empresa":"","cargo":"","periodo":"","atividades":[""]}],"competencias":[""],"rotas":"","disponibilidade":"","extras":[""]}`;
 
 const TURBO = `Você recebe um currículo em JSON e devolve ele TURBINADO: mais completo e profissional, NO MESMO FORMATO JSON.
 O que fazer:
@@ -44,6 +45,7 @@ export default async function handler(req, res) {
     return chamarIA(res, chave, TURBO, [{ type: 'text', text: JSON.stringify(b.cv).slice(0, 12000) }]);
   }
   const pedido = String(b.pedido || '').slice(0, 3000);
+  const pessoais = b.pessoais && typeof b.pessoais === 'object' ? JSON.stringify(b.pessoais).slice(0, 2000) : '';
   const texto = JSON.stringify(dados).slice(0, 8000);
   const conteudo = conserto ? [] : [{ type: 'text', text: 'DADOS PREENCHIDOS PELO MOTORISTA:\n' + texto }];
   const arq = b.arquivo; // { tipo: 'image/jpeg' | 'application/pdf', base64 }
@@ -51,7 +53,7 @@ export default async function handler(req, res) {
     if (/^image\/(jpeg|png|webp)$/.test(arq.tipo)) conteudo.unshift({ type: 'image', source: { type: 'base64', media_type: arq.tipo, data: arq.base64 } });
     else if (arq.tipo === 'application/pdf') conteudo.unshift({ type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: arq.base64 } });
     conteudo.push({ type: 'text', text: conserto
-      ? 'Acima está o currículo atual da pessoa. CONSERTE este currículo: mantenha TODAS as informações dele, fazendo SÓ as mudanças pedidas abaixo. Informação nova que ele escreveu no pedido pode entrar (ele mesmo deu). Se ele pedir pra tirar algo, tire. Se uma parte do pedido não der pra entender, deixe aquela parte como estava. Pedidos sobre a foto você ignora (a foto é tratada à parte).\n\nO QUE ELE PEDIU PRA MUDAR:\n' + (pedido || '(nada escrito: só trocar a foto; mantenha tudo como está, só corrigindo a ortografia)')
+      ? 'Acima está o currículo atual da pessoa. CONSERTE este currículo: mantenha TODAS as informações dele, fazendo SÓ as mudanças pedidas abaixo. Informação nova que ele escreveu no pedido pode entrar (ele mesmo deu). Se ele pedir pra tirar algo, tire. Se uma parte do pedido não der pra entender, deixe aquela parte como estava. Pedidos sobre a foto você ignora (a foto é tratada à parte).\n\nO QUE ELE PEDIU PRA MUDAR:\n' + (pedido || '(nada escrito: só trocar a foto; mantenha tudo como está, só corrigindo a ortografia)') + (pessoais ? '\n\nDADOS PESSOAIS ATUALIZADOS (valem mais que os do currículo antigo): ' + pessoais : '')
       : 'Acima está o currículo antigo dele. Junte as informações do currículo antigo com as do formulário (o formulário vale mais se houver conflito).' });
   }
   if (conserto && !(arq && arq.base64)) return responder(res, 400, { erro: 'Manda a foto ou o PDF do teu currículo.' });
