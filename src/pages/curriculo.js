@@ -73,7 +73,8 @@ const CSS = `
 .cv-arqs label{flex:1;min-width:140px;margin:0;text-align:center;background:#e9efe9;border-radius:12px;padding:12px;font-weight:700;cursor:pointer}
 .cv-arqs input{display:none}
 .cv-ok{font-size:.85rem;color:#1c6e3a;font-weight:700;margin-top:6px}
-.cv-modos{display:flex;gap:8px;margin:0 0 14px}
+.cv-modos{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+.cv-modos button[data-modo]{min-width:30%}
 .cv-modos button{flex:1;border:2px solid #cfd6cf;background:#fff;border-radius:14px;padding:12px 8px;font:inherit;font-weight:800;cursor:pointer;color:#1a1a1a}
 .cv-modos button small{display:block;font-weight:500;font-size:.78rem;color:#555;margin-top:2px}
 .cv-modos button.on{border-color:var(--cor-primaria,#1c6e3a);background:#eaf6ec}
@@ -109,18 +110,25 @@ export function renderCurriculo(container) {
       <p>Monta um currículo novo ou conserta o teu: troca empresa, atualiza a CNH, muda a foto. Fica pronto em poucos minutos e tu vê como ficou antes de pagar.</p>
       <span class="cv-preco">${PRECO} no Pix</span>
     </div>
-    <div class="cv-modos"><button type="button" data-modo="novo" class="on">🆕 Fazer currículo novo<small>preenche teus dados</small></button><button type="button" data-modo="consertar">🔧 Consertar meu currículo<small>manda o teu e diz o que mudar</small></button></div>
+    <div class="cv-modos"><button type="button" data-modo="novo" class="on">🆕 Fazer currículo novo<small>preenche teus dados</small></button><button type="button" data-modo="consertar">🔧 Consertar meu currículo<small>manda o teu e diz o que mudar</small></button><button type="button" data-modo="enviar">📨 Só enviar pra TRA<small>grátis: manda o teu currículo</small></button></div>
     <div class="cv-passos"><span>1️⃣ Preenche ou manda o teu currículo</span><span>2️⃣ Vê a prévia pronta</span><span>3️⃣ Paga ${PRECO} no Pix</span><span>4️⃣ Baixa o PDF</span></div>
     <div id="cv-etapa"></div>
     <div id="cv-res"></div>
   </section>`;
   etapaForm(container);
+  let pedido = ''; try { pedido = new URLSearchParams(location.search).get('modo') || ''; } catch (e) {}
+  if (['novo', 'consertar', 'enviar'].includes(pedido)) {
+    const r0 = rascLer();
+    if (r0 && r0.cv && !r0.pago && (r0.modo || 'novo') !== pedido) rascSalvar({ cv: null, pix: null, enviadoTra: false }); // veio pelo botão: começa no modo pedido
+    const bt = container.querySelector(`.cv-modos button[data-modo="${pedido}"]`); if (bt) bt.click();
+  }
   // ♻️ Já tinha prévia / Pix / pagamento? Volta direto pra onde parou.
   const r = rascLer();
   if (r && r.cv) {
     st.cv = r.cv; st.modo = r.modo || 'novo'; st.turbo = !!r.turbo; st.cvSimples = r.cvSimples || null;
     const pag = container.querySelector('.cv-pag');
     if (r.pago) { st.pago = true; pag.querySelector('#cv-etapa').style.display = 'none'; etapaPago(pag); }
+    else if (r.modo === 'enviar' && r.enviadoTra) etapaEnviado(pag);
     else { etapaPrevia(pag); if (r.pix && Date.now() - (r.pix.em || 0) < 30 * 60e3) mostrarPix(pag, r.pix); }
   }
 }
@@ -139,11 +147,13 @@ function porCampos(form, f) {
   (f.exps || []).forEach((x, n) => { const b = blocos[n]; if (!b) return; b.querySelector('[name=exp_empresa]').value = x.empresa || ''; b.querySelector('[name=exp_cargo]').value = x.cargo || ''; b.querySelector('[name=exp_periodo]').value = x.periodo || ''; b.querySelector('[name=exp_atividades]').value = x.atividades || ''; });
 }
 
+const textoBotao = () => (st.modo === 'consertar' ? '🔧 Consertar meu currículo' : st.modo === 'enviar' ? '📨 Enviar meu currículo pra TRA' : '✨ Montar meu currículo');
+
 function etapaForm(container) {
   const el = container.querySelector('#cv-etapa');
   el.innerHTML = `
   <form id="cv-form">
-    <div class="cv-box" data-so="novo">
+    <div class="cv-box" data-so="novo enviar">
       <h2>🎯 Pra qual trabalho é o currículo?</h2>
       <div class="cv-modos" style="flex-wrap:wrap;margin:0">${Object.entries(AREAS).map(([k, v]) => `<button type="button" data-area-bt="${k}" style="min-width:45%"${k === 'motorista' ? ' class="on"' : ''}>${v}</button>`).join('')}</div>
     </div>
@@ -161,7 +171,7 @@ function etapaForm(container) {
       <div class="cv-arqs"><label>🤳 Tirar selfie agora<input type="file" class="cv-foto" accept="image/*" capture="user"></label><label>📁 Escolher da galeria<input type="file" class="cv-foto" accept="image/*"></label></div>
       <div class="cv-ok cv-foto-ok"></div>
     </div>
-    <div class="cv-box" data-so="novo">
+    <div class="cv-box" data-so="novo enviar">
       <h2>🙋 Teus dados</h2>
       <label>Nome completo</label><input type="text" name="nome" autocomplete="name">
       <label>Cidade / Estado</label><input type="text" name="cidade" placeholder="Ex.: Sobral-CE">
@@ -217,7 +227,7 @@ function etapaForm(container) {
       <label>Mais alguma coisa? (referência, mecânica básica, outra informação)</label><textarea name="extras"></textarea>
     </div>
     <div class="cv-box">
-      <label style="display:flex;gap:8px;align-items:flex-start;font-weight:500;margin:0"><input type="checkbox" id="cv-lgpd" required> Autorizo usar esses dados só pra montar o meu currículo. Nada fica guardado no site: o rascunho fica salvo só neste celular.</label>
+      <label style="display:flex;gap:8px;align-items:flex-start;font-weight:500;margin:0"><input type="checkbox" id="cv-lgpd" required> <span id="cv-lgpd-txt">Autorizo usar esses dados só pra montar o meu currículo. Nada fica guardado no site: o rascunho fica salvo só neste celular.</span></label>
       <button class="cv-btn" type="submit">✨ Montar meu currículo</button>
       <div id="cv-msg"></div>
     </div>
@@ -233,10 +243,11 @@ function etapaForm(container) {
   const trocarModo = (m) => {
     st.modo = m;
     pag.querySelectorAll('.cv-modos button[data-modo]').forEach((b) => b.classList.toggle('on', b.dataset.modo === m));
-    el.querySelectorAll('[data-so]').forEach((b) => { b.style.display = b.dataset.so === m && (!b.dataset.area || b.dataset.area === st.area) ? '' : 'none'; });
-    el.querySelector('#cv-arq-tit').textContent = m === 'consertar' ? '📎 Manda o teu currículo' : '📎 Já tem currículo? (opcional)';
-    el.querySelector('#cv-arq-txt').textContent = m === 'consertar' ? 'Tira uma foto bem nítida (a folha toda, sem cortar) ou escolhe o PDF.' : 'Manda a foto ou o PDF que a gente aproveita e corrige. Pode preencher só o que faltar.';
-    el.querySelector('button[type=submit]').textContent = m === 'consertar' ? '🔧 Consertar meu currículo' : '✨ Montar meu currículo';
+    el.querySelectorAll('[data-so]').forEach((b) => { b.style.display = b.dataset.so.split(' ').includes(m) && (!b.dataset.area || b.dataset.area === st.area) ? '' : 'none'; });
+    el.querySelector('#cv-arq-tit').textContent = m === 'novo' ? '📎 Já tem currículo? (opcional)' : '📎 Manda o teu currículo';
+    el.querySelector('#cv-arq-txt').textContent = m === 'novo' ? 'Manda a foto ou o PDF que a gente aproveita e corrige. Pode preencher só o que faltar.' : 'Tira uma foto bem nítida (a folha toda, sem cortar) ou escolhe o PDF.';
+    el.querySelector('button[type=submit]').textContent = textoBotao();
+    el.querySelector('#cv-lgpd-txt').textContent = m === 'enviar' ? 'Autorizo a TRA a guardar meu currículo e enviar para empresas que estão contratando. Posso pedir pra tirar quando quiser pelo WhatsApp da TRA.' : 'Autorizo usar esses dados só pra montar o meu currículo. Nada fica guardado no site: o rascunho fica salvo só neste celular.';
   };
   const trocarArea = (a) => {
     st.area = AREAS[a] ? a : 'motorista';
@@ -269,6 +280,11 @@ function etapaForm(container) {
     e.preventDefault();
     const fd = new FormData(e.target), msg = el.querySelector('#cv-msg'), bt = e.target.querySelector('button[type=submit]');
     const pedido = String(fd.get('pedido') || '').trim();
+    if (st.modo === 'enviar') {
+      if (!st.arquivo) { msg.innerHTML = '<div class="cv-erro">⚠️ Manda a foto ou o PDF do teu currículo lá em cima.</div>'; return; }
+      if (String(fd.get('nome') || '').trim().length < 3) { msg.innerHTML = '<div class="cv-erro">⚠️ Escreve teu nome completo.</div>'; return; }
+      if (String(fd.get('telefone') || '').replace(/\D/g, '').length < 10) { msg.innerHTML = '<div class="cv-erro">⚠️ Coloca teu WhatsApp com DDD pra empresa conseguir te chamar.</div>'; return; }
+    }
     if (st.modo === 'consertar') {
       if (!st.arquivo) { msg.innerHTML = '<div class="cv-erro">⚠️ Manda a foto ou o PDF do teu currículo lá em cima.</div>'; return; }
       if (!pedido && !st.foto) { msg.innerHTML = '<div class="cv-erro">⚠️ Escreve o que tu quer mudar no currículo.</div>'; return; }
@@ -289,7 +305,7 @@ function etapaForm(container) {
       })).filter((x) => x.empresa || x.cargo || x.atividades),
     };
     if (st.area !== 'motorista') dados.veiculos_que_dirige = '';
-    bt.disabled = true; bt.textContent = st.modo === 'consertar' ? '⏳ Consertando teu currículo… (uns 20 segundos)' : '⏳ Montando teu currículo… (uns 20 segundos)'; msg.innerHTML = '';
+    bt.disabled = true; bt.textContent = st.modo === 'consertar' ? '⏳ Consertando teu currículo… (uns 20 segundos)' : st.modo === 'enviar' ? '⏳ Enviando teu currículo… (uns 20 segundos)' : '⏳ Montando teu currículo… (uns 20 segundos)'; msg.innerHTML = '';
     try {
       const r = await fetch('/api/curriculo-gerar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(st.modo === 'consertar' ? { modo: 'consertar', pedido, arquivo: st.arquivo, fotoNova: !!st.foto } : { dados, arquivo: st.arquivo }) });
       const j = await r.json();
@@ -298,9 +314,17 @@ function etapaForm(container) {
       if (st.modo !== 'consertar') st.cv.area = st.area;
       st.turbo = false; st.cvSimples = null;
       rascSalvar({ cv: st.cv, pix: null, pago: false, turbo: false, cvSimples: null, enviadoTra: false });
+      if (st.modo === 'enviar') {
+        const r2 = await fetch('/api/curriculo-enviar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ cv: st.cv, foto: st.foto, pago: false, turbo: false, autorizo: true }) });
+        const j2 = await r2.json();
+        if (!r2.ok || !j2.ok) throw new Error(j2.erro || 'Não consegui enviar agora. Tenta de novo em 1 minuto.');
+        rascSalvar({ enviadoTra: true, modo: 'enviar' });
+        etapaEnviado(document.querySelector('.cv-pag'));
+        return;
+      }
       etapaPrevia(document.querySelector('.cv-pag'));
     } catch (err) {
-      msg.innerHTML = `<div class="cv-erro">⚠️ ${esc(err.message)}</div>`; bt.disabled = false; bt.textContent = st.modo === 'consertar' ? '🔧 Consertar meu currículo' : '✨ Montar meu currículo';
+      msg.innerHTML = `<div class="cv-erro">⚠️ ${esc(err.message)}</div>`; bt.disabled = false; bt.textContent = textoBotao();
     }
   };
 }
@@ -330,6 +354,23 @@ function folha(cv, comMarca) {
     <div class="rod">feito na TRA · tralienigena.com.br</div>
     ${comMarca ? `<div class="cv-marca"><img src="/images/et-tra-marca.png" alt="">${'<span>REPRODUÇÃO PROIBIDA · TR ALIENÍGENA</span>'.repeat(7)}</div>` : ''}
   </div>`;
+}
+
+// 📨 Só enviou pra TRA (grátis): confirma, mostra as vagas e oferece o currículo profissional
+function etapaEnviado(pag) {
+  pag.querySelector('#cv-etapa').style.display = 'none';
+  const el = pag.querySelector('#cv-res');
+  window.scrollTo(0, 0);
+  el.innerHTML = `
+    <div class="cv-box" style="background:#eaf6ec"><h2>✅ Teu currículo chegou na TRA!</h2><p class="cv-aviso" style="margin:0">Quando aparecer vaga pra tua função, a gente indica pra empresa e te chama no WhatsApp.</p></div>
+    <div class="cv-box cv-turbo"><h2 style="margin:0 0 6px">📄 Quer um currículo mais profissional?</h2>
+      <p class="cv-aviso" style="margin:0">A gente já organizou o teu. Vê como ele fica no modelo profissional, com foto, e baixa em PDF por ${PRECO}.</p>
+      <button class="cv-btn" id="cv-verprof">👀 Ver meu currículo profissional</button></div>
+    <div class="cv-box" id="cv-vagas"></div>
+    <a class="cv-btn sec" style="text-align:center;text-decoration:none" href="/curriculo" id="cv-novo">Mandar outro currículo</a>`;
+  el.querySelector('#cv-verprof').onclick = () => { st.modo = 'novo'; rascSalvar({ modo: 'novo' }); etapaPrevia(pag); };
+  el.querySelector('#cv-novo').onclick = () => rascApagar();
+  mostrarVagas(el, st.cv);
 }
 
 function etapaPrevia(pag) {
@@ -367,7 +408,7 @@ function etapaPrevia(pag) {
   };
   const bSimples = el.querySelector('#cv-simples');
   if (bSimples) bSimples.onclick = () => { clearInterval(st.timer); st.cv = st.cvSimples || st.cv; st.turbo = false; st.cvSimples = null; rascSalvar({ cv: st.cv, cvSimples: null, turbo: false, pix: null }); etapaPrevia(pag); };
-  el.querySelector('#cv-voltar').onclick = () => { clearInterval(st.timer); st.turbo = false; st.cvSimples = null; rascSalvar({ cv: null, pix: null, turbo: false, cvSimples: null }); el.innerHTML = ''; const f = pag.querySelector('#cv-etapa'); f.style.display = ''; const b = f.querySelector('button[type=submit]'); b.disabled = false; b.textContent = st.modo === 'consertar' ? '🔧 Consertar meu currículo' : '✨ Montar meu currículo'; window.scrollTo(0, 0); };
+  el.querySelector('#cv-voltar').onclick = () => { clearInterval(st.timer); st.turbo = false; st.cvSimples = null; rascSalvar({ cv: null, pix: null, turbo: false, cvSimples: null }); el.innerHTML = ''; const f = pag.querySelector('#cv-etapa'); f.style.display = ''; const b = f.querySelector('button[type=submit]'); b.disabled = false; b.textContent = textoBotao(); window.scrollTo(0, 0); };
   el.querySelector('#cv-pagar').onclick = async (e) => {
     const bt = e.target, box = el.querySelector('#cv-pixbox');
     bt.disabled = true; bt.textContent = '⏳ Gerando o Pix…';
