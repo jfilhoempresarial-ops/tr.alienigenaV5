@@ -59,7 +59,7 @@ const CSS = `
 .cv-folha .onda.o1{top:-10px;right:-10px;width:62%}
 .cv-folha .onda.o2{bottom:-10px;right:-10px;width:42%;transform:rotate(180deg)}
 .cv-folha .cab{position:relative;display:flex;gap:16px;align-items:flex-start;justify-content:space-between;padding:26px 28px 6px}
-.cv-folha .cab h3{margin:0;font-family:'Arial Black','Segoe UI Black',Arial,sans-serif;font-weight:900;font-size:clamp(24px,7vw,40px);line-height:1;letter-spacing:1.5px;color:#111;text-transform:uppercase}
+.cv-folha .cab h3{margin:0;font-family:'Arial Black','Segoe UI Black',Arial,sans-serif;font-weight:900;font-size:clamp(24px,7vw,40px);line-height:1.05;letter-spacing:1px;color:#111;text-transform:uppercase;overflow-wrap:break-word}
 .cv-folha .cab .tit{color:#555;font-weight:700;margin:6px 0 4px;font-size:13px}
 .cv-folha .cab .ct{font-size:12px;color:#333;line-height:1.6}
 .cv-folha .cab img{width:30%;max-width:170px;aspect-ratio:5/6;border-radius:12px;object-fit:cover;flex:none;position:relative}
@@ -72,7 +72,7 @@ const CSS = `
 .cv-folha .exp .lin{margin:2px 0 0 16px}
 .cv-folha .exp .ativ{display:flex;gap:10px;margin:2px 0 0 16px}
 .cv-folha .exp .ativ ul{margin:0 0 0 16px}
-.cv-folha .rod{position:relative;text-align:center;font-size:9px;color:#aaa;padding:0 0 10px}
+.cv-folha .rod{position:relative;text-align:center;font-size:10px;color:#888;padding:0 0 10px;border-top:1px solid #e5e5e5;margin:0 28px;padding-top:6px}
 .cv-marca{position:absolute;inset:0;pointer-events:none;display:flex;flex-direction:column;justify-content:space-around;align-items:center;overflow:hidden}
 .cv-marca span{transform:rotate(-30deg);font-size:30px;font-weight:900;color:rgba(200,30,30,.18);white-space:nowrap;letter-spacing:1px}
 .cv-marca img{position:absolute;top:50%;left:50%;width:72%;max-width:460px;transform:translate(-50%,-50%) rotate(-12deg);opacity:.22}
@@ -143,7 +143,7 @@ export function renderCurriculo(container) {
 function lerCampos(form) {
   const campos = {}, checks = {};
   form.querySelectorAll('input[type=text],input[type=tel],input[type=email],textarea').forEach((i) => { if (i.name && !i.name.startsWith('exp_')) campos[i.name] = i.value; });
-  form.querySelectorAll('.cv-chips input[type=checkbox]').forEach((i) => { if (i.checked) (checks[i.name] = checks[i.name] || []).push(i.value); });
+  form.querySelectorAll('.cv-chips input[type=checkbox],.cv-chips input[type=radio]').forEach((i) => { if (i.checked) (checks[i.name] = checks[i.name] || []).push(i.value); });
   const exps = [...form.querySelectorAll('.cv-exp')].map((b) => ({ empresa: b.querySelector('[name=exp_empresa]').value, cargo: b.querySelector('[name=exp_cargo]').value, periodo: b.querySelector('[name=exp_periodo]').value, atividades: b.querySelector('[name=exp_atividades]').value }));
   return { campos, checks, exps };
 }
@@ -178,17 +178,20 @@ function etapaForm(container) {
       <div class="cv-arqs"><label>🤳 Tirar selfie agora<input type="file" class="cv-foto" accept="image/*" capture="user"></label><label>📁 Escolher da galeria<input type="file" class="cv-foto" accept="image/*"></label></div>
       <div class="cv-ok cv-foto-ok"></div>
     </div>
-    <div class="cv-box" data-so="novo enviar">
-      <h2>🙋 Teus dados</h2>
+    <div class="cv-box" data-so="novo consertar enviar">
+      <h2>🙋 Teus dados <small style="font-weight:500;font-size:.75rem;color:#555">(obrigatórios, menos o e-mail)</small></h2>
       <label>Nome completo</label><input type="text" name="nome" autocomplete="name">
+      <label>Estado civil</label><div class="cv-chips">${['Solteiro(a)', 'Casado(a)', 'União estável', 'Divorciado(a)', 'Viúvo(a)'].map((v) => `<label><input type="radio" name="estadoCivil" value="${v}"> ${v}</label>`).join('')}</div>
+      <label>Endereço (rua, número e bairro)</label><input type="text" name="endereco" placeholder="Ex.: Rua São José, 123, Centro" autocomplete="street-address">
       <label>Cidade / Estado</label><input type="text" name="cidade" placeholder="Ex.: Sobral-CE" autocomplete="address-level2">
-      <label>WhatsApp</label><input type="tel" name="telefone" placeholder="(88) 9 9999-9999" autocomplete="tel-national" inputmode="tel">
+      <label>WhatsApp / telefone</label><input type="tel" name="telefone" placeholder="(88) 9 9999-9999" autocomplete="tel-national" inputmode="tel">
+      <label>Telefone pra recado (e com quem falar)</label><input type="text" name="telRecado" placeholder="Ex.: (88) 9 8888-7777 (Maria, esposa)" inputmode="tel">
       <label>E-mail (se tiver)</label><input type="text" name="email" autocomplete="email" inputmode="email" autocapitalize="off">
-      <label>Idade (se quiser colocar)</label><input type="text" name="idade" inputmode="numeric">
-      <label>Estudou até (escolaridade)</label><input type="text" name="escolaridade" placeholder="Ex.: Ensino médio completo">
+      <label>Idade</label><input type="text" name="idade" inputmode="numeric">
+      <div data-so="novo enviar"><label>Estudou até (escolaridade)</label><input type="text" name="escolaridade" placeholder="Ex.: Ensino médio completo">
       <label>📷 Tua foto pro currículo (de frente, rosto bem visível)</label>
       <div class="cv-arqs"><label>🤳 Tirar selfie agora<input type="file" class="cv-foto" accept="image/*" capture="user"></label><label>📁 Escolher da galeria<input type="file" class="cv-foto" accept="image/*"></label></div>
-      <div class="cv-ok cv-foto-ok"></div>
+      <div class="cv-ok cv-foto-ok"></div></div>
     </div>
     <div class="cv-box" data-so="novo" data-area="motorista">
       <h2>🚛 Habilitação e veículos</h2>
@@ -288,6 +291,16 @@ function etapaForm(container) {
     const fd = new FormData(e.target), msg = el.querySelector('#cv-msg'), bt = e.target.querySelector('button[type=submit]');
     if (!el.querySelector('#cv-lgpd').checked) { msg.innerHTML = '<div class="cv-erro">⚠️ Marque a autorização aqui em cima do botão.</div>'; return; }
     const pedido = String(fd.get('pedido') || '').trim();
+    const faltaDado = (() => { const t = (k) => String(fd.get(k) || '').trim();
+      if (t('nome').length < 5 || t('nome').split(' ').length < 2) return 'Escreve teu nome completo.';
+      if (!t('estadoCivil')) return 'Marca teu estado civil.';
+      if (t('endereco').length < 5) return 'Escreve teu endereço (rua, número e bairro).';
+      if (t('cidade').length < 3) return 'Escreve tua cidade.';
+      if (t('telefone').replace(/\D/g, '').length < 10) return 'Coloca teu WhatsApp com DDD.';
+      if (t('telRecado').replace(/\D/g, '').length < 10) return 'Coloca um telefone pra recado, com DDD.';
+      if (!t('idade')) return 'Escreve tua idade.';
+      return ''; })();
+    if (faltaDado) { msg.innerHTML = `<div class="cv-erro">⚠️ ${faltaDado}</div>`; return; }
     if (st.modo === 'enviar') {
       if (!st.arquivo) { msg.innerHTML = '<div class="cv-erro">⚠️ Manda a foto ou o PDF do teu currículo lá em cima.</div>'; return; }
       if (String(fd.get('nome') || '').trim().length < 3) { msg.innerHTML = '<div class="cv-erro">⚠️ Escreve teu nome completo.</div>'; return; }
@@ -299,9 +312,10 @@ function etapaForm(container) {
     }
     const g = (k) => String(fd.get(k) || '').trim(), gl = (k) => fd.getAll(k).filter((v) => v !== 'Não tenho').join(', ');
     const P = { motorista: 'm_', ajudante: 'a_', operador: 'o_', outra: 'x_' }[st.area];
-    const dados = st.modo === 'consertar' ? {} : {
+    const pessoais = { nome: g('nome'), estado_civil: g('estadoCivil'), endereco: g('endereco'), cidade: g('cidade'), telefone: g('telefone'), telefone_recado: g('telRecado'), email: g('email'), idade: g('idade') };
+    const dados = st.modo === 'consertar' ? pessoais : {
       area: AREAS[st.area].replace(/^\S+\s/, ''),
-      nome: g('nome'), cidade: g('cidade'), telefone: g('telefone'), email: g('email'), idade: g('idade'), escolaridade: g('escolaridade'),
+      ...pessoais, escolaridade: g('escolaridade'),
       cnh: gl(P + 'cnh'), cursos: g(P + 'cursos'), tempo_de_experiencia: g(P + 'tempo'), funcao_que_procura: g(P + 'cargo'),
       veiculos_que_dirige: gl('m_veiculos'), rotas: st.area === 'motorista' ? g('m_rotas') : '',
       maquinas_que_opera: st.area === 'operador' ? gl('o_maquinas') : '', tipo_de_obra: st.area === 'operador' ? g('o_obras') : '',
@@ -315,10 +329,10 @@ function etapaForm(container) {
     if (st.area !== 'motorista') dados.veiculos_que_dirige = '';
     bt.disabled = true; bt.textContent = st.modo === 'consertar' ? '⏳ Consertando teu currículo… (uns 20 segundos)' : st.modo === 'enviar' ? '⏳ Enviando teu currículo… (uns 20 segundos)' : '⏳ Montando teu currículo… (uns 20 segundos)'; msg.innerHTML = '';
     try {
-      const r = await fetch('/api/curriculo-gerar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(st.modo === 'consertar' ? { modo: 'consertar', pedido, arquivo: st.arquivo, fotoNova: !!st.foto } : { dados, arquivo: st.arquivo }) });
+      const r = await fetch('/api/curriculo-gerar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(st.modo === 'consertar' ? { modo: 'consertar', pedido, arquivo: st.arquivo, fotoNova: !!st.foto, pessoais } : { dados, arquivo: st.arquivo }) });
       const j = await r.json();
       if (!r.ok || !j.cv) throw new Error(j.erro || 'Não deu certo agora.');
-      st.cv = j.cv; if (!st.cv.email && dados.email) st.cv.email = dados.email;
+      st.cv = j.cv; Object.assign(st.cv, { nome: pessoais.nome, estadoCivil: pessoais.estado_civil, endereco: pessoais.endereco, cidade: pessoais.cidade, telefone: pessoais.telefone, telRecado: pessoais.telefone_recado, email: pessoais.email || st.cv.email || '', idade: pessoais.idade || st.cv.idade || '' });
       if (st.modo !== 'consertar') st.cv.area = st.area;
       st.turbo = false; st.cvSimples = null;
       rascSalvar({ cv: st.cv, pix: null, pago: false, turbo: false, cvSimples: null, enviadoTra: false });
@@ -350,14 +364,15 @@ function folha(cv, comMarca) {
   const exps = (cv.experiencias || []).filter((x) => x && (x.empresa || x.cargo)).map((x) => `<div class="exp"><div class="emp">• ${esc(x.empresa || x.cargo)}</div>` +
     (x.empresa && x.cargo ? `<div class="lin"><b>Função:</b> ${esc(x.cargo)}</div>` : '') + (x.periodo ? `<div class="lin"><b>Período de atuação:</b> ${esc(x.periodo)}</div>` : '') +
     (L(x.atividades).length ? `<div class="ativ"><b style="white-space:nowrap">Atividades exercidas:</b>${ul(L(x.atividades))}</div>` : '') + '</div>').join('');
-  const contato = [cv.idade ? cv.idade + (/\d$/.test(cv.idade) ? ' anos' : '') : '', cv.cidade, cv.telefone, cv.email].filter(Boolean).map(esc).join('<br>');
-  const nome = String(cv.nome || '').trim().split(/\s+/), n1 = nome[0] || '', n2 = nome.slice(1).join(' ');
+  const idEc = [cv.idade ? cv.idade + (/\d$/.test(cv.idade) ? ' anos' : '') : '', cv.estadoCivil].filter(Boolean).join(' · ');
+  const contato = [idEc, [cv.endereco, cv.cidade].filter(Boolean).join(' · '), cv.telefone ? 'Telefone: ' + cv.telefone : '', cv.telRecado ? 'Recado: ' + cv.telRecado : '', cv.email ? 'E-mail: ' + cv.email : ''].filter(Boolean).map(esc).join('<br>');
+  const nomeT = String(cv.nome || '').trim().replace(/\s+/g, ' '), tam = nomeT.length <= 16 ? 40 : nomeT.length <= 24 ? 33 : nomeT.length <= 32 ? 27 : 23; // 📏 o nome inteiro cabe: quanto maior, menor a letra
   const foto = st.foto || 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 120"><rect width="100" height="120" fill="#e5e5e5"/><circle cx="50" cy="45" r="20" fill="#b5b5b5"/><rect x="20" y="72" width="60" height="40" rx="20" fill="#b5b5b5"/></svg>');
   const cnhCursos = [cv.cnh ? 'CNH ' + String(cv.cnh).replace(/^CNH\s*/i, '') : '', ...L(cv.cursos)].filter(Boolean);
   const onda = `viewBox="0 0 300 260" xmlns="http://www.w3.org/2000/svg"`;
   return `<div class="cv-folha" id="cv-folha">
     <svg class="onda o1" ${onda}>${ondas()}</svg><svg class="onda o2" ${onda}>${ondas()}</svg>
-    <div class="cab"><div><h3>${esc(n1)}${n2 ? '<br>' + esc(n2) : ''}</h3><div class="tit">${esc(cv.titulo || '')}</div><div class="ct">${contato}</div></div>${st.foto || st.modo !== 'consertar' ? `<img src="${foto}" alt="">` : ''}</div>
+    <div class="cab"><div style="min-width:0"><h3 data-tam="${tam}" style="font-size:clamp(17px, ${(tam / 10).toFixed(1)}vw, ${tam}px)">${esc(nomeT)}</h3><div class="tit">${esc(cv.titulo || '')}</div><div class="ct">${contato}</div></div>${st.foto || st.modo !== 'consertar' ? `<img src="${foto}" alt="">` : ''}</div>
     <div class="corpo">
       ${sec('OBJETIVO', cv.objetivo ? p(cv.objetivo) : '')}
       ${sec('RESUMO PROFISSIONAL', cv.resumo ? p(cv.resumo) : '')}
@@ -372,7 +387,7 @@ function folha(cv, comMarca) {
       ${sec('DISPONIBILIDADE', cv.disponibilidade ? p(cv.disponibilidade) : '')}
       ${sec('INFORMAÇÕES ADICIONAIS', L(cv.extras).length ? ul(L(cv.extras)) : '')}
     </div>
-    <div class="rod">feito na TRA · tralienigena.com.br</div>
+    <div class="rod">Currículo · ${esc(nomeT)}</div>
     ${comMarca ? `<div class="cv-marca"><img src="/images/et-tra-marca.png" alt="">${'<span>REPRODUÇÃO PROIBIDA · TR ALIENÍGENA</span>'.repeat(7)}</div>` : ''}
   </div>`;
 }
@@ -583,6 +598,7 @@ async function gerarPdf(folhaEl, nome, soArquivo) {
   const caixa = document.createElement('div');
   caixa.style.cssText = 'position:absolute;top:0;left:0;width:794px;background:#fff;z-index:-1;pointer-events:none';
   const copia = folhaEl.cloneNode(true); copia.removeAttribute('id'); copia.style.cssText = 'max-width:none;width:794px;box-shadow:none;margin:0';
+  const h3 = copia.querySelector('.cab h3'); if (h3 && h3.dataset.tam) h3.style.fontSize = h3.dataset.tam + 'px'; // no PDF (folha A4) o nome usa o tamanho cheio
   caixa.appendChild(copia); document.body.appendChild(caixa);
   const sx = window.scrollX, sy = window.scrollY;
   try {
