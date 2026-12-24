@@ -472,6 +472,10 @@ export async function renderVagas(container) {
           <a href="${caminhoDaAba('sine', filtroCidade)}" class="vagas__aba ${!ehOutras ? 'vagas__aba--ativa' : ''}">🏛️ Vagas do SINE</a>
           <a href="${caminhoDaAba('outras', filtroCidade)}" class="vagas__aba ${ehOutras ? 'vagas__aba--ativa' : ''}">🌐 Outras vagas</a>
         </nav>
+        <div class="botoes-curriculo" style="display:flex;gap:8px;margin:8px 0 12px;flex-wrap:wrap">
+          <a href="/curriculo?modo=novo" style="flex:1;min-width:140px;text-align:center;text-decoration:none;background:#1c6e3a;color:#fff;font-weight:800;border-radius:12px;padding:12px 10px">📄 Montar meu currículo</a>
+          <a href="/curriculo?modo=enviar" style="flex:1;min-width:140px;text-align:center;text-decoration:none;background:#fff;color:#1c6e3a;border:2px solid #1c6e3a;font-weight:800;border-radius:12px;padding:10px">📨 Enviar meu currículo</a>
+        </div>
 
         <div class="vagas__header">
           ${
