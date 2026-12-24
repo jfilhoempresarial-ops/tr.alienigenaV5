@@ -597,21 +597,36 @@ async function gerarPdf(folhaEl, nome, soArquivo) {
   await carregarScript('https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js', 'jspdf');
   const caixa = document.createElement('div');
   caixa.style.cssText = 'position:absolute;top:0;left:0;width:794px;background:#fff;z-index:-1;pointer-events:none';
-  const copia = folhaEl.cloneNode(true); copia.removeAttribute('id'); copia.style.cssText = 'max-width:none;width:794px;box-shadow:none;margin:0';
+  const copia = folhaEl.cloneNode(true); copia.removeAttribute('id'); copia.setAttribute('data-pdf', '1'); copia.style.cssText = 'max-width:none;width:794px;box-shadow:none;margin:0';
   const h3 = copia.querySelector('.cab h3'); if (h3 && h3.dataset.tam) h3.style.fontSize = h3.dataset.tam + 'px'; // no PDF (folha A4) o nome usa o tamanho cheio
   caixa.appendChild(copia); document.body.appendChild(caixa);
   const sx = window.scrollX, sy = window.scrollY;
   try {
     window.scrollTo(0, 0);
     await Promise.all([...copia.querySelectorAll('img')].map((i) => (i.complete ? null : new Promise((ok) => { i.onload = i.onerror = ok; }))));
-    const cv = await window.html2canvas(copia, { scale: 2, useCORS: true, backgroundColor: '#ffffff', scrollX: 0, scrollY: 0, windowWidth: 794, width: 794, x: 0, y: 0 });
+    let cortes = [];
+    // ✂️ pontos onde pode virar a página (medidos na cópia que vira imagem): antes de um título ou de uma linha, nunca no meio da faixa cinza nem separando o título do texto dele
+    const medir = (doc) => {
+      const c = doc.querySelector('[data-pdf]'); if (!c) return; const topo = c.getBoundingClientRect().top;
+      cortes = [...c.querySelectorAll('.corpo h4, .exp, .emp, .lin, .ativ li, .tx, .corpo > ul li, .rod')].filter((e) => {
+        const ant = e.previousElementSibling || (e.tagName === 'LI' ? e.parentElement.previousElementSibling : null);
+        return !(ant && ant.tagName === 'H4') && !(e.tagName === 'LI' && !e.previousElementSibling && e.parentElement.parentElement.classList.contains('ativ'));
+      }).map((e) => e.getBoundingClientRect().top - topo - 6).sort((x, z) => x - z);
+    };
+    const cv = await window.html2canvas(copia, { scale: 2, useCORS: true, backgroundColor: '#ffffff', scrollX: 0, scrollY: 0, windowWidth: 794, width: 794, x: 0, y: 0, onclone: medir });
     const pdf = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait' });
     const pxPag = Math.floor(cv.width * 297 / 210); // altura de uma página A4 em pixels do desenho
-    for (let y = 0, n = 0; y < cv.height - 10; y += pxPag, n++) {
-      const h = Math.min(pxPag, cv.height - y), pg = document.createElement('canvas'); pg.width = cv.width; pg.height = h;
-      const g = pg.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, pg.width, h); g.drawImage(cv, 0, y, cv.width, h, 0, 0, cv.width, h);
+    const k = cv.width / 794; cortes = cortes.map((c) => Math.round(c * k));
+    const margem = Math.round(28 * k); // espaço no alto das páginas seguintes
+    for (let y = 0, n = 0; y < cv.height - 10; n++) {
+      const cabe = pxPag - (n ? margem : 0);
+      let fim = y + cabe;
+      if (fim < cv.height) { const bons = cortes.filter((c) => c > y + cabe * 0.4 && c <= fim); if (bons.length) fim = bons[bons.length - 1]; } else fim = cv.height;
+      const h = fim - y, top = n ? margem : 0, pg = document.createElement('canvas'); pg.width = cv.width; pg.height = h + top;
+      const g = pg.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, pg.width, pg.height); g.drawImage(cv, 0, y, cv.width, h, 0, top, cv.width, h);
       if (n) pdf.addPage();
-      pdf.addImage(pg.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, 210, h * 210 / cv.width);
+      pdf.addImage(pg.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, 210, pg.height * 210 / cv.width);
+      y = fim;
     }
     if (soArquivo) return pdf.output('blob');
     pdf.save(nome + '.pdf');
