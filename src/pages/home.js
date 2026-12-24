@@ -293,6 +293,10 @@ export function renderHome(container) {
           <h2 class="home-secao__titulo" id="titulo-vagas-destaque">Vagas em destaque</h2>
           <a href="/vagas" class="home-secao__ver-todas">Ver todas</a>
         </div>
+        <div class="botoes-curriculo" style="display:flex;gap:8px;margin:8px 0 12px;flex-wrap:wrap">
+          <a href="/curriculo?modo=novo" style="flex:1;min-width:140px;text-align:center;text-decoration:none;background:#1c6e3a;color:#fff;font-weight:800;border-radius:12px;padding:12px 10px">📄 Montar meu currículo</a>
+          <a href="/curriculo?modo=enviar" style="flex:1;min-width:140px;text-align:center;text-decoration:none;background:#fff;color:#1c6e3a;border:2px solid #1c6e3a;font-weight:800;border-radius:12px;padding:10px">📨 Enviar meu currículo</a>
+        </div>
         <div class="home-secao__lista" id="lista-vagas">
           <p class="home-secao__vazio">Carregando...</p>
         </div>
