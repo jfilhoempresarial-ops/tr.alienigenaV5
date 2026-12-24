@@ -10,8 +10,21 @@ export default async function handler(req, res) {
     const r = await fetch('https://api.mercadopago.com/v1/payments/' + id, { headers: { Authorization: 'Bearer ' + token } });
     const j = await r.json();
     const pago = r.ok && j.status === 'approved' && Number(j.transaction_amount) >= PRECO_CURRICULO - 0.001;
+    if (pago) await avisarPainel(id, Number(j.transaction_amount));
     return responder(res, 200, { pago, status: j.status || '' });
   } catch (e) {
     return responder(res, 502, { erro: 'Não consegui conferir agora.' });
   }
+}
+
+// 📊 Conta o pagamento no painel TRA Empresas (cartão 📨 Currículos do site). O painel não conta o mesmo Pix duas vezes.
+// Usa as mesmas variáveis do envio: PAINEL_CURRICULO_URL e PAINEL_CURRICULO_SEGREDO. Sem elas, só não conta.
+async function avisarPainel(id, valor) {
+  const url = process.env.PAINEL_CURRICULO_URL, segredo = process.env.PAINEL_CURRICULO_SEGREDO;
+  if (!url || !segredo) return;
+  try {
+    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 5000);
+    await fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ tipo: 'curriculo_pago', segredo, id, valor }), redirect: 'follow', signal: ctl.signal });
+    clearTimeout(t);
+  } catch (e) {}
 }
