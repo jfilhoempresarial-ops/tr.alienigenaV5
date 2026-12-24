@@ -1,6 +1,6 @@
-// 💳 Cria o Pix de R$ 9,90 no Mercado Pago. Chave: MP_ACCESS_TOKEN (Vercel > Settings > Environment Variables).
+// 💳 Cria o Pix do currículo no Mercado Pago (R$ 9,90 simples · R$ 11,89 turbinado). Chave: MP_ACCESS_TOKEN (Vercel > Settings > Environment Variables).
 import crypto from 'node:crypto';
-import { lerCorpo, responder, PRECO_CURRICULO } from './_curriculo-util.js';
+import { lerCorpo, responder, PRECO_CURRICULO, PRECO_TURBO } from './_curriculo-util.js';
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') return responder(res, 405, { erro: 'Use POST.' });
@@ -15,8 +15,8 @@ export default async function handler(req, res) {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token, 'X-Idempotency-Key': crypto.randomUUID() },
       body: JSON.stringify({
-        transaction_amount: PRECO_CURRICULO,
-        description: 'Curriculo de motorista pronto - TRA',
+        transaction_amount: b.plano === 'turbo' ? PRECO_TURBO : PRECO_CURRICULO,
+        description: b.plano === 'turbo' ? 'Curriculo turbinado - TRA' : 'Curriculo pronto - TRA',
         payment_method_id: 'pix',
         payer: { email, first_name: nome[0] || 'Motorista', last_name: nome.slice(1).join(' ') || 'TRA' },
         date_of_expiration: new Date(Date.now() + 30 * 60 * 1000).toISOString().replace('Z', '-00:00'),

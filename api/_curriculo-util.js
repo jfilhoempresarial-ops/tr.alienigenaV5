@@ -15,3 +15,4 @@ export function responder(res, status, obj) {
   res.end(JSON.stringify(obj));
 }
 export const PRECO_CURRICULO = 9.9;
+export const PRECO_TURBO = 11.89; // 9,90 + 1,99
