@@ -2,13 +2,33 @@
 // O motorista preenche (ou manda o currículo antigo) → a IA monta → vê a PRÉVIA com marca d'água → paga no Pix → baixa o PDF.
 // Nada fica guardado no servidor: os dados ficam só no celular dele (e somem quando ele fecha a página).
 import { gerarLinkWhatsapp } from '../services/whatsapp.service.js';
+import { buscarVagas, buscarOutrasVagas } from '../services/vagas.service.js';
 
 const WHATS_TRA = '5588981363953';
 const PRECO = 'R$ 9,90';
+const PRECO_TURBO = 'R$ 11,89'; // 9,90 + 1,99 (currículo turbinado)
+const EXTRA_TURBO = 'R$ 1,99';
+const AREAS = { motorista: '🚛 Motorista', ajudante: '💪 Ajudante', operador: '🚜 Operador de máquina', outra: '📝 Outra função' };
+const MAQUINAS = ['Retroescavadeira', 'Pá carregadeira', 'Escavadeira', 'Motoniveladora', 'Rolo compactador', 'Trator', 'Empilhadeira', 'Munck', 'Guindaste', 'Colheitadeira', 'Bobcat'];
+const TAREFAS_AJ = ['Carga e descarga', 'Entrega na cidade', 'Viagem com motorista', 'Mudança', 'Material de construção', 'Bebidas', 'Supermercado / atacado', 'Conferência de mercadoria', 'Amarração e lona'];
+const CNHS_OPC = ['Não tenho', 'A', 'B', 'C', 'D', 'E'];
 const VEICULOS = ['Toco', 'Truck', 'Carreta', 'Bitrem', 'Rodotrem', 'Baú', 'Graneleiro', 'Tanque', 'Caçamba', 'Munck', 'Prancha', 'Boiadeiro', 'Ônibus', 'Van'];
 const CNHS = ['A', 'B', 'C', 'D', 'E'];
 
-const st = { cv: null, foto: '', arquivo: null, pix: null, pago: false, timer: null, modo: 'novo' };
+const st = { cv: null, foto: '', arquivo: null, pix: null, pago: false, timer: null, modo: 'novo', area: 'motorista', turbo: false, cvSimples: null };
+// 💾 Rascunho salvo SÓ no celular do cliente (localStorage): se cair a internet ou fechar a página, nada se perde.
+const RASC = 'tra_curriculo_rascunho_v1';
+const RASC_DIAS = 15;
+function rascLer() {
+  try { const r = JSON.parse(localStorage.getItem(RASC) || 'null'); if (r && Date.now() - (r.em || 0) < RASC_DIAS * 864e5) return r; } catch (e) {}
+  return null;
+}
+function rascSalvar(parcial) {
+  const r = Object.assign(rascLer() || {}, parcial, { em: Date.now() });
+  try { localStorage.setItem(RASC, JSON.stringify(r)); return; } catch (e) {}
+  try { delete r.arquivo; localStorage.setItem(RASC, JSON.stringify(r)); } catch (e) {} // arquivo grande demais: guarda o resto
+}
+function rascApagar() { try { localStorage.removeItem(RASC); } catch (e) {} }
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 const CSS = `
@@ -25,7 +45,7 @@ const CSS = `
 .cv-box input[type=text],.cv-box input[type=tel],.cv-box input[type=email],.cv-box textarea{width:100%;box-sizing:border-box;border:1px solid #cfd6cf;border-radius:10px;padding:10px;font:inherit}
 .cv-box textarea{min-height:80px;resize:vertical}
 .cv-chips{display:flex;flex-wrap:wrap;gap:6px}
-.cv-chips label{display:inline-flex;align-items:center;gap:6px;margin:0;font-weight:500;background:#f1f4f1;border-radius:999px;padding:7px 12px;cursor:pointer}
+.cv-chips label{display:inline-flex;align-items:center;gap:6px;margin:0;white-space:nowrap;font-weight:500;background:#f1f4f1;border-radius:999px;padding:7px 12px;cursor:pointer}
 .cv-chips input{accent-color:var(--cor-primaria,#1c6e3a)}
 .cv-exp{border:1px dashed #cfd6cf;border-radius:10px;padding:10px;margin-top:8px}
 .cv-btn{display:block;width:100%;border:0;border-radius:12px;padding:15px;font-size:1.05rem;font-weight:800;cursor:pointer;background:var(--cor-primaria,#1c6e3a);color:#fff;margin-top:12px}
@@ -33,19 +53,19 @@ const CSS = `
 .cv-btn:disabled{opacity:.6}
 .cv-aviso{font-size:.8rem;color:#555;margin-top:8px}
 .cv-erro{background:#fde8e8;color:#9b1c1c;border-radius:10px;padding:10px;margin-top:10px}
-.cv-folha{position:relative;background:#fff;color:#1a1a1a;width:100%;max-width:700px;margin:0 auto;box-shadow:0 2px 10px rgba(0,0,0,.15);font-size:13px;line-height:1.45;overflow:hidden}
-.cv-folha .cab{display:flex;gap:16px;align-items:center;background:#0f2d1a;color:#fff;padding:20px}
-.cv-folha .cab img{width:110px;height:110px;border-radius:50%;object-fit:cover;border:4px solid #a3e635;flex:none}
-.cv-folha .cab h3{margin:0;font-size:22px;letter-spacing:.3px}
-.cv-folha .cab .tit{color:#a3e635;font-weight:700;margin:2px 0 6px}
-.cv-folha .cab .ct{font-size:12px;opacity:.9}
-.cv-folha .corpo{padding:16px 20px 26px}
-.cv-folha h4{margin:14px 0 6px;font-size:12px;letter-spacing:1px;color:#1c6e3a;border-bottom:2px solid #a3e635;padding-bottom:3px}
+.cv-folha{position:relative;background:#fff;color:#111;width:100%;max-width:700px;margin:0 auto;box-shadow:0 2px 10px rgba(0,0,0,.15);font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:1.45;overflow:hidden}
+.cv-folha .cab{display:flex;gap:18px;align-items:center;background:#f0f0f0;color:#111;padding:20px 22px;border-bottom:2px solid #111}
+.cv-folha .cab img{width:110px;height:130px;border-radius:4px;object-fit:cover;border:1px solid #999;flex:none}
+.cv-folha .cab h3{margin:0;font-size:22px;letter-spacing:.2px;color:#000}
+.cv-folha .cab .tit{color:#333;font-weight:700;margin:3px 0 8px}
+.cv-folha .cab .ct{font-size:12px;color:#333;line-height:1.6}
+.cv-folha .corpo{padding:14px 22px 26px}
+.cv-folha h4{margin:16px 0 6px;font-size:13px;font-weight:800;letter-spacing:.8px;color:#000;border-bottom:1px solid #111;padding-bottom:3px}
 .cv-folha ul{margin:4px 0 0 18px;padding:0}
 .cv-folha .exp{margin-top:8px}
-.cv-folha .exp b{display:block}
-.cv-folha .exp small{color:#666}
-.cv-folha .rod{text-align:center;font-size:10px;color:#999;padding:0 0 10px}
+.cv-folha .exp b{display:block;color:#000}
+.cv-folha .exp small{color:#555}
+.cv-folha .rod{text-align:center;font-size:9px;color:#aaa;padding:0 0 10px}
 .cv-marca{position:absolute;inset:0;pointer-events:none;display:flex;flex-direction:column;justify-content:space-around;align-items:center;overflow:hidden}
 .cv-marca span{transform:rotate(-30deg);font-size:30px;font-weight:900;color:rgba(200,30,30,.18);white-space:nowrap;letter-spacing:1px}
 .cv-marca img{position:absolute;top:50%;left:50%;width:72%;max-width:460px;transform:translate(-50%,-50%) rotate(-12deg);opacity:.22}
@@ -57,19 +77,21 @@ const CSS = `
 .cv-modos button{flex:1;border:2px solid #cfd6cf;background:#fff;border-radius:14px;padding:12px 8px;font:inherit;font-weight:800;cursor:pointer;color:#1a1a1a}
 .cv-modos button small{display:block;font-weight:500;font-size:.78rem;color:#555;margin-top:2px}
 .cv-modos button.on{border-color:var(--cor-primaria,#1c6e3a);background:#eaf6ec}
+.cv-turbo{background:#fffbea;border:2px dashed #e0b400}
 .cv-pix{text-align:center}
 .cv-pix img{width:230px;height:230px}
 .cv-pix textarea{font-size:.75rem;min-height:70px}
-@media (max-width:520px){.cv-folha .cab{flex-direction:column;text-align:center}.cv-folha{font-size:12px}}
+@media (max-width:520px){.cv-folha .cab{gap:12px;padding:14px}.cv-folha .cab img{width:84px;height:100px}.cv-folha .cab h3{font-size:17px}.cv-folha .corpo{padding:10px 14px 20px}.cv-folha{font-size:12px}}
 `;
 
 function chips(nome, lista) {
   return `<div class="cv-chips">${lista.map((v) => `<label><input type="checkbox" name="${nome}" value="${esc(v)}"> ${esc(v)}</label>`).join('')}</div>`;
 }
+const VIAJAR = ['Sim, viagens longas', 'Só viagens curtas', 'Só na cidade'];
 function blocoExp(i) {
   return `<div class="cv-exp" data-exp="${i}">
     <label>Empresa</label><input type="text" name="exp_empresa" placeholder="Ex.: Transportes São José">
-    <label>Função</label><input type="text" name="exp_cargo" placeholder="Ex.: Motorista de carreta">
+    <label>Função</label><input type="text" name="exp_cargo" placeholder="Ex.: Motorista de carreta, ajudante, operador">
     <label>Tempo (de quando até quando)</label><input type="text" name="exp_periodo" placeholder="Ex.: 2019 a 2024">
     <label>O que fazia</label><textarea name="exp_atividades" placeholder="Ex.: rodava CE–SP com carga seca, fazia entrega em supermercado"></textarea>
   </div>`;
@@ -77,12 +99,13 @@ function blocoExp(i) {
 
 export function renderCurriculo(container) {
   clearInterval(st.timer);
-  Object.assign(st, { cv: null, foto: '', arquivo: null, pix: null, pago: false, modo: 'novo' });
+  Object.assign(st, { cv: null, foto: '', arquivo: null, pix: null, pago: false, modo: 'novo', area: 'motorista', turbo: false, cvSimples: null });
   container.innerHTML = `
   <style>${CSS}</style>
   <section class="cv-pag">
     <div class="cv-topo">
-      <h1>📄 Currículo de motorista pronto</h1>
+      <h1>📄 Currículo profissional pronto</h1>
+      <p style="font-weight:700;margin-bottom:6px">Pra motorista, ajudante, operador de máquina ou qualquer função.</p>
       <p>Monta um currículo novo ou conserta o teu: troca empresa, atualiza a CNH, muda a foto. Fica pronto em poucos minutos e tu vê como ficou antes de pagar.</p>
       <span class="cv-preco">${PRECO} no Pix</span>
     </div>
@@ -92,12 +115,38 @@ export function renderCurriculo(container) {
     <div id="cv-res"></div>
   </section>`;
   etapaForm(container);
+  // ♻️ Já tinha prévia / Pix / pagamento? Volta direto pra onde parou.
+  const r = rascLer();
+  if (r && r.cv) {
+    st.cv = r.cv; st.modo = r.modo || 'novo'; st.turbo = !!r.turbo; st.cvSimples = r.cvSimples || null;
+    const pag = container.querySelector('.cv-pag');
+    if (r.pago) { st.pago = true; pag.querySelector('#cv-etapa').style.display = 'none'; etapaPago(pag); }
+    else { etapaPrevia(pag); if (r.pix && Date.now() - (r.pix.em || 0) < 30 * 60e3) mostrarPix(pag, r.pix); }
+  }
+}
+
+function lerCampos(form) {
+  const campos = {}, checks = {};
+  form.querySelectorAll('input[type=text],input[type=tel],input[type=email],textarea').forEach((i) => { if (i.name && !i.name.startsWith('exp_')) campos[i.name] = i.value; });
+  form.querySelectorAll('.cv-chips input[type=checkbox]').forEach((i) => { if (i.checked) (checks[i.name] = checks[i.name] || []).push(i.value); });
+  const exps = [...form.querySelectorAll('.cv-exp')].map((b) => ({ empresa: b.querySelector('[name=exp_empresa]').value, cargo: b.querySelector('[name=exp_cargo]').value, periodo: b.querySelector('[name=exp_periodo]').value, atividades: b.querySelector('[name=exp_atividades]').value }));
+  return { campos, checks, exps };
+}
+function porCampos(form, f) {
+  Object.entries(f.campos || {}).forEach(([k, v]) => { const i = form.querySelector(`[name="${k}"]`); if (i) i.value = v; });
+  Object.entries(f.checks || {}).forEach(([k, lista]) => form.querySelectorAll(`.cv-chips input[name="${k}"]`).forEach((i) => { i.checked = lista.includes(i.value); }));
+  const blocos = form.querySelectorAll('.cv-exp');
+  (f.exps || []).forEach((x, n) => { const b = blocos[n]; if (!b) return; b.querySelector('[name=exp_empresa]').value = x.empresa || ''; b.querySelector('[name=exp_cargo]').value = x.cargo || ''; b.querySelector('[name=exp_periodo]').value = x.periodo || ''; b.querySelector('[name=exp_atividades]').value = x.atividades || ''; });
 }
 
 function etapaForm(container) {
   const el = container.querySelector('#cv-etapa');
   el.innerHTML = `
   <form id="cv-form">
+    <div class="cv-box" data-so="novo">
+      <h2>🎯 Pra qual trabalho é o currículo?</h2>
+      <div class="cv-modos" style="flex-wrap:wrap;margin:0">${Object.entries(AREAS).map(([k, v]) => `<button type="button" data-area-bt="${k}" style="min-width:45%"${k === 'motorista' ? ' class="on"' : ''}>${v}</button>`).join('')}</div>
+    </div>
     <div class="cv-box">
       <h2 id="cv-arq-tit">📎 Já tem currículo? (opcional)</h2>
       <p class="cv-aviso" style="margin:0 0 6px" id="cv-arq-txt">Manda a foto ou o PDF que a gente aproveita e corrige. Pode preencher só o que faltar.</p>
@@ -119,18 +168,47 @@ function etapaForm(container) {
       <label>WhatsApp</label><input type="tel" name="telefone" placeholder="(88) 9 9999-9999">
       <label>E-mail (se tiver)</label><input type="email" name="email">
       <label>Idade (se quiser colocar)</label><input type="text" name="idade" inputmode="numeric">
+      <label>Estudou até (escolaridade)</label><input type="text" name="escolaridade" placeholder="Ex.: Ensino médio completo">
       <label>📷 Tua foto pro currículo (de frente, rosto bem visível)</label>
       <div class="cv-arqs"><label>🤳 Tirar selfie agora<input type="file" class="cv-foto" accept="image/*" capture="user"></label><label>📁 Escolher da galeria<input type="file" class="cv-foto" accept="image/*"></label></div>
       <div class="cv-ok cv-foto-ok"></div>
     </div>
-    <div class="cv-box" data-so="novo">
-      <h2>🚚 Habilitação e veículos</h2>
-      <label>CNH (marque a tua categoria)</label>${chips('cnh', CNHS)}
-      <label>Cursos (MOPP, direção defensiva, operador de munck…)</label><input type="text" name="cursos">
-      <label>Veículos que dirige</label>${chips('veiculos', VEICULOS)}
-      <label>Rotas que conhece</label><input type="text" name="rotas" placeholder="Ex.: BR-222, BR-116, Nordeste–Sudeste">
-      <label>Disponível pra viajar?</label>${chips('viajar', ['Sim, viagens longas', 'Só viagens curtas', 'Só na cidade'])}
-      <label>Função que procura</label><input type="text" name="cargo" placeholder="Ex.: Motorista carreteiro">
+    <div class="cv-box" data-so="novo" data-area="motorista">
+      <h2>🚛 Habilitação e veículos</h2>
+      <label>CNH (marque a tua categoria)</label>${chips('m_cnh', CNHS)}
+      <label>Tempo de experiência como motorista</label><input type="text" name="m_tempo" placeholder="Ex.: 8 anos">
+      <label>Veículos que já dirigiu</label>${chips('m_veiculos', VEICULOS)}
+      <label>Cursos (MOPP, direção defensiva, carga indivisível…)</label><input type="text" name="m_cursos">
+      <label>Rotas que conhece</label><input type="text" name="m_rotas" placeholder="Ex.: BR-222, BR-116, Nordeste–Sudeste">
+      <label>Disponível pra viajar?</label>${chips('m_viajar', VIAJAR)}
+      <label>Função que procura</label><input type="text" name="m_cargo" placeholder="Ex.: Motorista carreteiro">
+    </div>
+    <div class="cv-box" data-so="novo" data-area="ajudante" style="display:none">
+      <h2>💪 Experiência de ajudante</h2>
+      <label>Já trabalhou com</label>${chips('a_tarefas', TAREFAS_AJ)}
+      <label>Tempo de experiência como ajudante</label><input type="text" name="a_tempo" placeholder="Ex.: 3 anos">
+      <label>Tem CNH?</label>${chips('a_cnh', CNHS_OPC)}
+      <label>Cursos (NR-11, empilhadeira, primeiros socorros…)</label><input type="text" name="a_cursos">
+      <label>Disponível pra viajar?</label>${chips('a_viajar', VIAJAR)}
+      <label>Função que procura</label><input type="text" name="a_cargo" placeholder="Ex.: Ajudante de motorista">
+    </div>
+    <div class="cv-box" data-so="novo" data-area="operador" style="display:none">
+      <h2>🚜 Máquinas e habilitação</h2>
+      <label>Máquinas que opera</label>${chips('o_maquinas', MAQUINAS)}
+      <label>Tempo de experiência como operador</label><input type="text" name="o_tempo" placeholder="Ex.: 5 anos">
+      <label>CNH</label>${chips('o_cnh', CNHS_OPC)}
+      <label>Cursos (NR-11, NR-12, curso de operador, certificado…)</label><input type="text" name="o_cursos">
+      <label>Tipo de obra ou serviço (terraplanagem, mineração, agrícola…)</label><input type="text" name="o_obras">
+      <label>Disponível pra viajar?</label>${chips('o_viajar', VIAJAR)}
+      <label>Função que procura</label><input type="text" name="o_cargo" placeholder="Ex.: Operador de retroescavadeira">
+    </div>
+    <div class="cv-box" data-so="novo" data-area="outra" style="display:none">
+      <h2>📝 Tua função</h2>
+      <label>Função que procura</label><input type="text" name="x_cargo" placeholder="Ex.: Auxiliar de logística">
+      <label>Tempo de experiência nessa função</label><input type="text" name="x_tempo" placeholder="Ex.: 2 anos">
+      <label>Cursos e formação</label><input type="text" name="x_cursos" placeholder="Ex.: Técnico em logística, informática básica">
+      <label>O que sabe fazer (habilidades)</label><textarea name="x_habilidades" placeholder="Ex.: controle de estoque, separação de pedidos, Excel básico"></textarea>
+      <label>Tem CNH?</label>${chips('x_cnh', CNHS_OPC)}
     </div>
     <div class="cv-box" data-so="novo">
       <h2>💼 Experiências</h2>
@@ -139,29 +217,53 @@ function etapaForm(container) {
       <label>Mais alguma coisa? (referência, mecânica básica, outra informação)</label><textarea name="extras"></textarea>
     </div>
     <div class="cv-box">
-      <label style="display:flex;gap:8px;align-items:flex-start;font-weight:500;margin:0"><input type="checkbox" id="cv-lgpd" required> Autorizo usar esses dados só pra montar o meu currículo. Nada fica guardado no site.</label>
+      <label style="display:flex;gap:8px;align-items:flex-start;font-weight:500;margin:0"><input type="checkbox" id="cv-lgpd" required> Autorizo usar esses dados só pra montar o meu currículo. Nada fica guardado no site: o rascunho fica salvo só neste celular.</label>
       <button class="cv-btn" type="submit">✨ Montar meu currículo</button>
       <div id="cv-msg"></div>
     </div>
   </form>`;
   let n = 1;
-  el.querySelector('#cv-mais').onclick = () => { if (n < 5) el.querySelector('#cv-exps').insertAdjacentHTML('beforeend', blocoExp(n++)); };
-  el.querySelectorAll('.cv-foto').forEach((inp) => { inp.onchange = async (e) => { const f = e.target.files[0]; if (!f) return; st.foto = await fotoQuadrada(f); el.querySelectorAll('.cv-foto-ok').forEach((o) => { o.innerHTML = `✅ Foto pronta <img src="${st.foto}" style="width:44px;height:44px;border-radius:50%;vertical-align:middle;margin-left:6px">`; }); }; });
+  el.querySelector('#cv-mais').onclick = () => { if (n < 5) { el.querySelector('#cv-exps').insertAdjacentHTML('beforeend', blocoExp(n++)); guardar(); } };
+  const form = el.querySelector('#cv-form');
+  const guardar = () => rascSalvar({ form: lerCampos(form), modo: st.modo, area: st.area });
+  form.addEventListener('input', guardar);
+  form.addEventListener('change', guardar);
+  el.querySelectorAll('.cv-foto').forEach((inp) => { inp.onchange = async (e) => { const f = e.target.files[0]; if (!f) return; st.foto = await fotoQuadrada(f); rascSalvar({ foto: st.foto }); el.querySelectorAll('.cv-foto-ok').forEach((o) => { o.innerHTML = `✅ Foto pronta <img src="${st.foto}" style="width:44px;height:44px;border-radius:50%;vertical-align:middle;margin-left:6px">`; }); }; });
   const pag = el.closest('.cv-pag');
   const trocarModo = (m) => {
     st.modo = m;
-    pag.querySelectorAll('.cv-modos button').forEach((b) => b.classList.toggle('on', b.dataset.modo === m));
-    el.querySelectorAll('[data-so]').forEach((b) => { b.style.display = b.dataset.so === m ? '' : 'none'; });
+    pag.querySelectorAll('.cv-modos button[data-modo]').forEach((b) => b.classList.toggle('on', b.dataset.modo === m));
+    el.querySelectorAll('[data-so]').forEach((b) => { b.style.display = b.dataset.so === m && (!b.dataset.area || b.dataset.area === st.area) ? '' : 'none'; });
     el.querySelector('#cv-arq-tit').textContent = m === 'consertar' ? '📎 Manda o teu currículo' : '📎 Já tem currículo? (opcional)';
     el.querySelector('#cv-arq-txt').textContent = m === 'consertar' ? 'Tira uma foto bem nítida (a folha toda, sem cortar) ou escolhe o PDF.' : 'Manda a foto ou o PDF que a gente aproveita e corrige. Pode preencher só o que faltar.';
     el.querySelector('button[type=submit]').textContent = m === 'consertar' ? '🔧 Consertar meu currículo' : '✨ Montar meu currículo';
   };
-  pag.querySelectorAll('.cv-modos button').forEach((b) => { b.onclick = () => { if (pag.querySelector('#cv-etapa').style.display !== 'none') trocarModo(b.dataset.modo); }; });
+  const trocarArea = (a) => {
+    st.area = AREAS[a] ? a : 'motorista';
+    el.querySelectorAll('[data-area-bt]').forEach((b) => b.classList.toggle('on', b.dataset.areaBt === st.area));
+    trocarModo(st.modo);
+  };
+  el.querySelectorAll('[data-area-bt]').forEach((b) => { b.onclick = () => { trocarArea(b.dataset.areaBt); guardar(); }; });
+  pag.querySelectorAll('.cv-modos button[data-modo]').forEach((b) => { b.onclick = () => { if (pag.querySelector('#cv-etapa').style.display !== 'none') { trocarModo(b.dataset.modo); guardar(); } }; });
+  // ♻️ Volta o que ele já tinha digitado
+  const r = rascLer();
+  if (r && (r.form || r.foto || r.arquivo)) {
+    const f = r.form || {};
+    while (n < Math.min(5, (f.exps || []).length)) el.querySelector('#cv-exps').insertAdjacentHTML('beforeend', blocoExp(n++));
+    porCampos(form, f);
+    if (r.foto) { st.foto = r.foto; el.querySelectorAll('.cv-foto-ok').forEach((o) => { o.innerHTML = `✅ Foto pronta <img src="${st.foto}" style="width:44px;height:44px;border-radius:50%;vertical-align:middle;margin-left:6px">`; }); }
+    if (r.arquivo) { st.arquivo = r.arquivo; el.querySelector('#cv-arq-ok').textContent = '✅ Currículo recebido: ' + (r.arquivoNome || 'arquivo'); }
+    if (r.area) trocarArea(r.area);
+    if (r.modo === 'consertar') trocarModo('consertar');
+    el.insertAdjacentHTML('afterbegin', `<div class="cv-box" id="cv-volta" style="background:#eaf6ec"><b>💾 Voltou tudo o que tu tinha preenchido.</b><p class="cv-aviso" style="margin:4px 0 0">Fica salvo só neste celular, mesmo se cair a internet.</p><button type="button" class="cv-btn sec" id="cv-zerar">🗑️ Apagar tudo e começar do zero</button></div>`);
+    el.querySelector('#cv-zerar').onclick = () => { if (confirm('Apagar tudo o que tu preencheu?')) { rascApagar(); renderCurriculo(container); } };
+  }
   el.querySelectorAll('.cv-arq').forEach((inp) => { inp.onchange = async (e) => {
     const f = e.target.files[0]; st.arquivo = null; const ok = el.querySelector('#cv-arq-ok'); ok.textContent = ''; if (!f) return;
     if (f.type === 'application/pdf') { if (f.size > 4.5e6) return alert('PDF grande demais (máximo 4 MB).'); st.arquivo = { tipo: f.type, base64: await base64(f) }; }
     else st.arquivo = { tipo: 'image/jpeg', base64: (await imagemReduzida(f, 1600)).split(',')[1] };
-    ok.textContent = '✅ Currículo antigo recebido: ' + f.name;
+    ok.textContent = '✅ Currículo recebido: ' + f.name;
+    rascSalvar({ arquivo: st.arquivo, arquivoNome: f.name });
   }; });
   el.querySelector('#cv-form').onsubmit = async (e) => {
     e.preventDefault();
@@ -171,21 +273,31 @@ function etapaForm(container) {
       if (!st.arquivo) { msg.innerHTML = '<div class="cv-erro">⚠️ Manda a foto ou o PDF do teu currículo lá em cima.</div>'; return; }
       if (!pedido && !st.foto) { msg.innerHTML = '<div class="cv-erro">⚠️ Escreve o que tu quer mudar no currículo.</div>'; return; }
     }
+    const g = (k) => String(fd.get(k) || '').trim(), gl = (k) => fd.getAll(k).filter((v) => v !== 'Não tenho').join(', ');
+    const P = { motorista: 'm_', ajudante: 'a_', operador: 'o_', outra: 'x_' }[st.area];
     const dados = st.modo === 'consertar' ? {} : {
-      nome: fd.get('nome'), cidade: fd.get('cidade'), telefone: fd.get('telefone'), email: fd.get('email'), idade: fd.get('idade'),
-      cnh: fd.getAll('cnh').join(', '), cursos: fd.get('cursos'), veiculos: fd.getAll('veiculos').join(', '), rotas: fd.get('rotas'),
-      disponibilidade: fd.getAll('viajar').join(', '), funcao_que_procura: fd.get('cargo'), extras: fd.get('extras'),
+      area: AREAS[st.area].replace(/^\S+\s/, ''),
+      nome: g('nome'), cidade: g('cidade'), telefone: g('telefone'), email: g('email'), idade: g('idade'), escolaridade: g('escolaridade'),
+      cnh: gl(P + 'cnh'), cursos: g(P + 'cursos'), tempo_de_experiencia: g(P + 'tempo'), funcao_que_procura: g(P + 'cargo'),
+      veiculos_que_dirige: gl('m_veiculos'), rotas: st.area === 'motorista' ? g('m_rotas') : '',
+      maquinas_que_opera: st.area === 'operador' ? gl('o_maquinas') : '', tipo_de_obra: st.area === 'operador' ? g('o_obras') : '',
+      ja_trabalhou_com: st.area === 'ajudante' ? gl('a_tarefas') : '', habilidades: st.area === 'outra' ? g('x_habilidades') : '',
+      disponibilidade: fd.getAll(P + 'viajar').join(', '), extras: g('extras'),
       experiencias: [...el.querySelectorAll('.cv-exp')].map((b) => ({
         empresa: b.querySelector('[name=exp_empresa]').value, cargo: b.querySelector('[name=exp_cargo]').value,
         periodo: b.querySelector('[name=exp_periodo]').value, atividades: b.querySelector('[name=exp_atividades]').value,
       })).filter((x) => x.empresa || x.cargo || x.atividades),
     };
+    if (st.area !== 'motorista') dados.veiculos_que_dirige = '';
     bt.disabled = true; bt.textContent = st.modo === 'consertar' ? '⏳ Consertando teu currículo… (uns 20 segundos)' : '⏳ Montando teu currículo… (uns 20 segundos)'; msg.innerHTML = '';
     try {
       const r = await fetch('/api/curriculo-gerar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(st.modo === 'consertar' ? { modo: 'consertar', pedido, arquivo: st.arquivo, fotoNova: !!st.foto } : { dados, arquivo: st.arquivo }) });
       const j = await r.json();
       if (!r.ok || !j.cv) throw new Error(j.erro || 'Não deu certo agora.');
       st.cv = j.cv; if (!st.cv.email && dados.email) st.cv.email = dados.email;
+      if (st.modo !== 'consertar') st.cv.area = st.area;
+      st.turbo = false; st.cvSimples = null;
+      rascSalvar({ cv: st.cv, pix: null, pago: false, turbo: false, cvSimples: null, enviadoTra: false });
       etapaPrevia(document.querySelector('.cv-pag'));
     } catch (err) {
       msg.innerHTML = `<div class="cv-erro">⚠️ ${esc(err.message)}</div>`; bt.disabled = false; bt.textContent = st.modo === 'consertar' ? '🔧 Consertar meu currículo' : '✨ Montar meu currículo';
@@ -197,16 +309,21 @@ function folha(cv, comMarca) {
   const L = (a) => (Array.isArray(a) ? a : String(a || '').split(/[,;]\s*/)).map((x) => String(x || '').trim()).filter(Boolean);
   const sec = (t, h) => (h ? `<h4>${t}</h4>${h}` : '');
   const exps = (cv.experiencias || []).filter((x) => x && (x.empresa || x.cargo)).map((x) => `<div class="exp"><b>${esc(x.empresa)}${x.cargo ? ' · ' + esc(x.cargo) : ''}</b>${x.periodo ? `<small>${esc(x.periodo)}</small>` : ''}${L(x.atividades).length ? `<ul>${L(x.atividades).map((a) => `<li>${esc(a)}</li>`).join('')}</ul>` : ''}</div>`).join('');
-  const contato = [cv.cidade, cv.telefone, cv.email, cv.idade ? cv.idade + (/\d$/.test(cv.idade) ? ' anos' : '') : ''].filter(Boolean).map(esc).join(' · ');
-  const foto = st.foto || 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#1c6e3a"/><circle cx="50" cy="38" r="18" fill="#a3e635"/><rect x="22" y="62" width="56" height="30" rx="15" fill="#a3e635"/></svg>');
+  const contato = [cv.idade ? cv.idade + (/\d$/.test(cv.idade) ? ' anos' : '') : '', cv.cidade, cv.telefone ? 'Telefone: ' + cv.telefone : '', cv.email ? 'E-mail: ' + cv.email : ''].filter(Boolean).map(esc).join('<br>');
+  const foto = st.foto || 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#ddd"/><circle cx="50" cy="38" r="18" fill="#aaa"/><rect x="22" y="62" width="56" height="30" rx="15" fill="#aaa"/></svg>');
   return `<div class="cv-folha" id="cv-folha">
     <div class="cab">${st.foto || st.modo !== 'consertar' ? `<img src="${foto}" alt="">` : ''}<div><h3>${esc(cv.nome || '')}</h3><div class="tit">${esc(cv.titulo || '')}</div><div class="ct">${contato}</div></div></div>
     <div class="corpo">
+      ${sec('RESUMO PROFISSIONAL', cv.resumo ? `<p style="margin:0">${esc(cv.resumo)}</p>` : '')}
       ${sec('OBJETIVO', cv.objetivo ? `<p style="margin:0">${esc(cv.objetivo)}</p>` : '')}
-      ${sec('HABILITAÇÃO E CURSOS', [cv.cnh ? 'CNH ' + esc(String(cv.cnh).replace(/^CNH\s*/i, '')) : '', ...L(cv.cursos).map(esc)].filter(Boolean).length ? `<p style="margin:0">${[cv.cnh ? 'CNH ' + esc(String(cv.cnh).replace(/^CNH\s*/i, '')) : '', ...L(cv.cursos).map(esc)].filter(Boolean).join(' · ')}</p>` : '')}
-      ${sec('VEÍCULOS', L(cv.veiculos).length ? `<p style="margin:0">${L(cv.veiculos).map(esc).join(', ')}</p>` : '')}
+      ${sec('ESCOLARIDADE', cv.escolaridade ? `<p style="margin:0">${esc(cv.escolaridade)}</p>` : '')}
+      ${sec(cv.area === 'outra' ? 'FORMAÇÃO E CURSOS' : 'HABILITAÇÃO E CURSOS', [cv.cnh ? 'CNH ' + esc(String(cv.cnh).replace(/^CNH\s*/i, '')) : '', ...L(cv.cursos).map(esc)].filter(Boolean).length ? `<p style="margin:0">${[cv.cnh ? 'CNH ' + esc(String(cv.cnh).replace(/^CNH\s*/i, '')) : '', ...L(cv.cursos).map(esc)].filter(Boolean).join(' · ')}</p>` : '')}
+      ${sec('VEÍCULOS QUE DIRIGE', L(cv.veiculos).length ? `<p style="margin:0">${L(cv.veiculos).map(esc).join(', ')}</p>` : '')}
+      ${sec('MÁQUINAS QUE OPERA', L(cv.maquinas).length ? `<p style="margin:0">${L(cv.maquinas).map(esc).join(', ')}</p>` : '')}
+      ${sec('HABILIDADES', L(cv.habilidades).length ? `<p style="margin:0">${L(cv.habilidades).map(esc).join(' · ')}</p>` : '')}
       ${sec('EXPERIÊNCIA', exps)}
       ${sec('ROTAS QUE CONHECE', cv.rotas ? `<p style="margin:0">${esc(cv.rotas)}</p>` : '')}
+      ${sec('COMPETÊNCIAS', L(cv.competencias).length ? `<ul>${L(cv.competencias).map((a) => `<li>${esc(a)}</li>`).join('')}</ul>` : '')}
       ${sec('DISPONIBILIDADE', cv.disponibilidade ? `<p style="margin:0">${esc(cv.disponibilidade)}</p>` : '')}
       ${sec('INFORMAÇÕES ADICIONAIS', L(cv.extras).length ? `<ul>${L(cv.extras).map((a) => `<li>${esc(a)}</li>`).join('')}</ul>` : '')}
     </div>
@@ -223,19 +340,53 @@ function etapaPrevia(pag) {
     <div class="cv-box"><h2>👀 Olha como ficou</h2><p class="cv-aviso" style="margin:0">Essa é a prévia. Depois do Pix, a marca d'água some e tu baixa o PDF.</p></div>
     ${folha(st.cv, true)}
     <div class="cv-box" style="margin-top:14px">
-      <button class="cv-btn" id="cv-pagar">💳 Pagar ${PRECO} no Pix e baixar</button>
+      ${st.turbo ? `<p class="cv-aviso" style="margin:0 0 6px">✨ Versão turbinada. Confere se está tudo certo antes de pagar.</p>` : ''}
+      <button class="cv-btn" id="cv-pagar">💳 Pagar ${st.turbo ? PRECO_TURBO : PRECO} no Pix e baixar</button>
       <button class="cv-btn sec" id="cv-voltar">✏️ ${st.modo === 'consertar' ? 'Pedir outra mudança' : 'Corrigir meus dados'}</button>
       <div id="cv-pixbox"></div>
-    </div>`;
-  el.querySelector('#cv-voltar').onclick = () => { clearInterval(st.timer); el.innerHTML = ''; const f = pag.querySelector('#cv-etapa'); f.style.display = ''; const b = f.querySelector('button[type=submit]'); b.disabled = false; b.textContent = st.modo === 'consertar' ? '🔧 Consertar meu currículo' : '✨ Montar meu currículo'; window.scrollTo(0, 0); };
+    </div>
+    <div class="cv-box cv-turbo" id="cv-turbobox">${st.turbo
+      ? `<b>✨ Tu escolheu o currículo turbinado (+${EXTRA_TURBO})</b><button class="cv-btn sec" id="cv-simples">↩️ Voltar pro simples (${PRECO})</button>`
+      : `<h2 style="margin:0 0 6px">👽 Quer um currículo turbinado? +${EXTRA_TURBO}</h2>
+        <p class="cv-aviso" style="margin:0">A inteligência artificial analisa teu currículo e deixa ele mais completo: resumo profissional, atividades bem descritas e competências. O modelo é o mesmo e as informações são as tuas: não inventa empresa, data nem curso.</p>
+        <button class="cv-btn" id="cv-turbo" style="background:#e0b400;color:#111">✨ Turbinar meu currículo (+${EXTRA_TURBO})</button><div id="cv-turbomsg"></div>`}</div>
+    <div class="cv-box" id="cv-vagas"></div>
+    <div class="cv-box" id="cv-enviar"></div>`;
+  mostrarVagas(el, st.cv); boxEnviar(el);
+  const bTurbo = el.querySelector('#cv-turbo');
+  if (bTurbo) bTurbo.onclick = async () => {
+    bTurbo.disabled = true; bTurbo.textContent = '⏳ Turbinando teu currículo… (uns 20 segundos)';
+    try {
+      const r = await fetch('/api/curriculo-gerar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ modo: 'melhorar', cv: st.cv }) });
+      const j = await r.json();
+      if (!r.ok || !j.cv) throw new Error(j.erro || 'Não deu certo agora.');
+      st.cvSimples = st.cv; st.cv = Object.assign({}, j.cv, { area: st.cv.area }); st.turbo = true;
+      rascSalvar({ cv: st.cv, cvSimples: st.cvSimples, turbo: true, pix: null });
+      etapaPrevia(pag);
+    } catch (err) { bTurbo.disabled = false; bTurbo.textContent = `✨ Turbinar meu currículo (+${EXTRA_TURBO})`; el.querySelector('#cv-turbomsg').innerHTML = `<div class="cv-erro">⚠️ ${esc(err.message)}</div>`; }
+  };
+  const bSimples = el.querySelector('#cv-simples');
+  if (bSimples) bSimples.onclick = () => { clearInterval(st.timer); st.cv = st.cvSimples || st.cv; st.turbo = false; st.cvSimples = null; rascSalvar({ cv: st.cv, cvSimples: null, turbo: false, pix: null }); etapaPrevia(pag); };
+  el.querySelector('#cv-voltar').onclick = () => { clearInterval(st.timer); st.turbo = false; st.cvSimples = null; rascSalvar({ cv: null, pix: null, turbo: false, cvSimples: null }); el.innerHTML = ''; const f = pag.querySelector('#cv-etapa'); f.style.display = ''; const b = f.querySelector('button[type=submit]'); b.disabled = false; b.textContent = st.modo === 'consertar' ? '🔧 Consertar meu currículo' : '✨ Montar meu currículo'; window.scrollTo(0, 0); };
   el.querySelector('#cv-pagar').onclick = async (e) => {
     const bt = e.target, box = el.querySelector('#cv-pixbox');
     bt.disabled = true; bt.textContent = '⏳ Gerando o Pix…';
     try {
-      const r = await fetch('/api/curriculo-pix', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: st.cv.email, nome: st.cv.nome }) });
+      const r = await fetch('/api/curriculo-pix', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: st.cv.email, nome: st.cv.nome, plano: st.turbo ? 'turbo' : 'simples' }) });
       const j = await r.json();
       if (!r.ok || !j.id) throw new Error(j.erro || 'Não deu certo agora.');
+      j.em = Date.now(); rascSalvar({ pix: j });
+      mostrarPix(pag, j);
+    } catch (err) {
+      bt.disabled = false; bt.textContent = `💳 Pagar ${st.turbo ? PRECO_TURBO : PRECO} no Pix e baixar`; box.innerHTML = `<div class="cv-erro">⚠️ ${esc(err.message)}</div>`;
+    }
+  };
+}
+
+function mostrarPix(pag, j) {
+      const el = pag.querySelector('#cv-res'), box = el.querySelector('#cv-pixbox'), bt = el.querySelector('#cv-pagar');
       st.pix = j; bt.style.display = 'none';
+      const tb = el.querySelector('#cv-turbobox'); if (tb) tb.style.display = 'none';
       box.innerHTML = `<div class="cv-pix"><h2>📲 Paga no Pix</h2>
         ${j.qr ? `<img src="data:image/png;base64,${j.qr}" alt="QR Code do Pix">` : ''}
         <label>Pix copia e cola</label><textarea readonly>${esc(j.copiaecola)}</textarea>
@@ -245,12 +396,8 @@ function etapaPrevia(pag) {
       let voltas = 0;
       st.timer = setInterval(async () => {
         if (++voltas > 200) return clearInterval(st.timer);
-        try { const s = await (await fetch('/api/curriculo-status?id=' + encodeURIComponent(j.id))).json(); if (s.pago) { clearInterval(st.timer); st.pago = true; etapaPago(pag); } } catch (err) {}
+        try { const s = await (await fetch('/api/curriculo-status?id=' + encodeURIComponent(j.id))).json(); if (s.pago) { clearInterval(st.timer); st.pago = true; rascSalvar({ pago: true }); etapaPago(pag); } } catch (err) {}
       }, 4000);
-    } catch (err) {
-      bt.disabled = false; bt.textContent = `💳 Pagar ${PRECO} no Pix e baixar`; box.innerHTML = `<div class="cv-erro">⚠️ ${esc(err.message)}</div>`;
-    }
-  };
 }
 
 function etapaPago(pag) {
@@ -262,9 +409,15 @@ function etapaPago(pag) {
     ${folha(st.cv, false)}
     <div class="cv-box" style="margin-top:14px">
       <button class="cv-btn" id="cv-pdf">⬇️ Baixar meu currículo em PDF</button>
-      <a class="cv-btn sec" style="text-align:center;text-decoration:none" href="/vagas">💼 Ver as vagas pra motorista</a>
+
       <a class="cv-btn sec" style="text-align:center;text-decoration:none" target="_blank" rel="noopener" href="${gerarLinkWhatsapp(WHATS_TRA, msgZap)}">💬 Falar com a TRA no WhatsApp</a>
-    </div>`;
+      <button class="cv-btn sec" id="cv-outro">🆕 Fazer outro currículo</button>
+      <p class="cv-aviso">Teu currículo fica guardado neste celular por ${RASC_DIAS} dias: se precisar baixar de novo, é só voltar nesta página.</p>
+    </div>
+    <div class="cv-box" id="cv-vagas"></div>
+    <div class="cv-box" id="cv-enviar"></div>`;
+  mostrarVagas(el, st.cv); boxEnviar(el);
+  el.querySelector('#cv-outro').onclick = () => { if (confirm('Começar outro currículo? O PDF deste tu já baixou?')) { rascApagar(); renderCurriculo(pag.parentElement); } };
   el.querySelector('#cv-pdf').onclick = async (e) => {
     const bt = e.target; bt.disabled = true; bt.textContent = '⏳ Gerando o PDF…';
     try {
@@ -275,6 +428,80 @@ function etapaPago(pag) {
     } catch (err) { bt.textContent = '⚠️ Não baixou. Toca de novo'; }
     bt.disabled = false;
   };
+}
+
+// 💼 Vagas abertas (SINE + outras) que combinam com a função e a cidade do currículo
+const semAcento = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+const TERMOS_AREA = { motorista: ['motorista'], ajudante: ['ajudante', 'auxiliar de carga', 'carga e descarga', 'carregador', 'conferente'], operador: ['operador'] };
+const PALAVRAS_FRACAS = ['de', 'da', 'do', 'das', 'dos', 'e', 'em', 'cnh', 'anos', 'com', 'experiencia'];
+function termosDaFuncao(cv) {
+  if (TERMOS_AREA[cv.area]) return TERMOS_AREA[cv.area];
+  const t = semAcento(String(cv.titulo || '').split('·')[0] + ' ' + (cv.objetivo || '').split(/[.,]/)[0]);
+  if (/motorista/.test(t)) return TERMOS_AREA.motorista;
+  if (/operador/.test(t)) return TERMOS_AREA.operador;
+  if (/ajudante/.test(t)) return TERMOS_AREA.ajudante;
+  const ps = semAcento(String(cv.titulo || '').split('·')[0]).split(/[^a-z]+/).filter((w) => w.length > 3 && !PALAVRAS_FRACAS.includes(w));
+  return ps.length ? [ps.sort((a, b) => b.length - a.length)[0]] : [];
+}
+async function vagasQueCombinam(cv) {
+  const termos = termosDaFuncao(cv);
+  if (!termos.length) return [];
+  const minhaCidade = semAcento(String(cv.cidade || '').split(/[-,/]/)[0]).trim();
+  const limite = (p) => Promise.race([p.catch(() => ({ itens: [] })), new Promise((ok) => setTimeout(() => ok({ itens: [] }), 9000))]);
+  const [a, b] = await Promise.all([limite(buscarVagas()), limite(buscarOutrasVagas())]);
+  const todas = [...(a.itens || []).map((v) => ({ ...v, fonte: 'sine' })), ...(b.itens || []).map((v) => ({ ...v, fonte: 'outras' }))];
+  return todas
+    .filter((v) => termos.some((t) => semAcento(v.cargo).includes(t)))
+    .filter((v) => cv.area !== 'motorista' || !/ajudante|auxiliar/.test(semAcento(v.cargo)))
+    .map((v) => ({ ...v, perto: !!minhaCidade && semAcento(v.cidadeBase || v.cidade).trim() === minhaCidade }))
+    .sort((x, y) => Number(y.perto) - Number(x.perto) || (y.quantidade || 1) - (x.quantidade || 1))
+    .slice(0, 6);
+}
+// 📨 Mandar o currículo pra TRA (Banco de Currículos: a TRA envia pras empresas que estão contratando). Grátis.
+let envioAtivo = null;
+async function boxEnviar(el) {
+  const box = el.querySelector('#cv-enviar');
+  if (!box) return;
+  box.style.display = 'none';
+  if (envioAtivo === null) { try { envioAtivo = !!(await (await fetch('/api/curriculo-enviar')).json()).ativo; } catch (e) { envioAtivo = false; } }
+  if (!envioAtivo) return;
+  box.style.display = '';
+  const r = rascLer() || {};
+  if (r.enviadoTra) { box.innerHTML = '<h2>✅ Teu currículo já está com a TRA</h2><p class="cv-aviso" style="margin:0">Quando aparecer vaga pra tua função, a gente manda pra empresa e te chama no WhatsApp.</p>'; return; }
+  box.innerHTML = `<h2>📨 Manda teu currículo pra TRA</h2>
+    <p class="cv-aviso" style="margin:0 0 8px">A TRA recebe pedido de empresa que está contratando motorista, ajudante e operador. Deixa teu currículo com a gente que a gente indica. É de graça.</p>
+    <label style="display:flex;gap:8px;align-items:flex-start;font-weight:500;margin:0"><input type="checkbox" id="cv-autorizo"> Autorizo a TRA a guardar meu currículo e enviar para empresas que estão contratando. Posso pedir pra tirar quando quiser pelo WhatsApp da TRA.</label>
+    <button class="cv-btn" id="cv-mandar">📨 Mandar meu currículo pra TRA</button><div id="cv-enviomsg"></div>`;
+  box.querySelector('#cv-mandar').onclick = async (e) => {
+    const bt = e.target, msg = box.querySelector('#cv-enviomsg');
+    if (!box.querySelector('#cv-autorizo').checked) { msg.innerHTML = '<div class="cv-erro">⚠️ Marca a autorização aí em cima.</div>'; return; }
+    bt.disabled = true; bt.textContent = '⏳ Enviando…'; msg.innerHTML = '';
+    try {
+      const r2 = await fetch('/api/curriculo-enviar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ cv: st.cv, foto: st.foto, pago: st.pago, turbo: st.turbo, autorizo: true }) });
+      const j = await r2.json();
+      if (!r2.ok || !j.ok) throw new Error(j.erro || 'Não deu certo agora.');
+      rascSalvar({ enviadoTra: true }); boxEnviar(el);
+    } catch (err) { bt.disabled = false; bt.textContent = '📨 Mandar meu currículo pra TRA'; msg.innerHTML = `<div class="cv-erro">⚠️ ${esc(err.message)}</div>`; }
+  };
+}
+
+async function mostrarVagas(el, cv) {
+  const box = el.querySelector('#cv-vagas');
+  if (!box) return;
+  box.innerHTML = '<p class="cv-aviso" style="margin:0">⏳ Procurando vagas abertas pra ti…</p>';
+  let lista = [];
+  try { lista = await vagasQueCombinam(cv); } catch (e) {}
+  if (!lista.length) { box.innerHTML = `<h2>💼 Vagas abertas</h2><p class="cv-aviso" style="margin:0">Hoje não achamos vaga aberta da tua função. As vagas mudam todo dia: <a href="/vagas">ver todas as vagas</a>.</p>`; return; }
+  const slug = (c) => semAcento(c).replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+  box.innerHTML = `<h2>💼 Vagas abertas que combinam contigo</h2>
+    ${lista.map((v) => {
+      const cid = v.cidadeBase ? v.cidadeBase.charAt(0) + v.cidadeBase.slice(1).toLowerCase() : (v.cidade || '');
+      const link = v.fonte === 'outras' ? (v.link || '/vagas/outras') : '/vagas' + (v.cidadeBase ? '/' + slug(v.cidadeBase) : '');
+      return `<a href="${esc(link)}"${/^https?:/.test(link) ? ' target="_blank" rel="noopener nofollow"' : ''} style="display:block;text-decoration:none;color:inherit;border:1px solid #e3e7e3;border-radius:10px;padding:10px;margin-top:8px">
+        <b>${esc(v.cargo)}</b>${(v.quantidade || 1) > 1 ? ` · ${v.quantidade} vagas` : ''}<br>
+        <small>📍 ${esc(cid)}${v.perto ? ' (na tua cidade)' : ''}${v.empresa ? ' · ' + esc(v.empresa) : ''} · ${v.fonte === 'sine' ? 'SINE' : 'Outras vagas'}</small></a>`;
+    }).join('')}
+    <a class="cv-btn sec" style="text-align:center;text-decoration:none" href="/vagas">Ver todas as vagas</a>`;
 }
 
 function carregarScript(src) {
@@ -289,8 +516,11 @@ async function imagemReduzida(f, max) {
   c.getContext('2d').drawImage(i, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', 0.85);
 }
 async function fotoQuadrada(f) {
-  const i = await carregarImg(f), lado = Math.min(i.width, i.height);
-  const c = document.createElement('canvas'); c.width = c.height = 500;
-  c.getContext('2d').drawImage(i, (i.width - lado) / 2, Math.max(0, (i.height - lado) / 2 - lado * 0.08), lado, lado, 0, 0, 500, 500);
+  // retrato 3x4 (estilo foto de currículo), puxando um pouco pra cima pra pegar o rosto
+  const i = await carregarImg(f), W = 420, H = 500, k = W / H;
+  let w = i.width, h = w / k; if (h > i.height) { h = i.height; w = h * k; }
+  const x = (i.width - w) / 2, y = Math.max(0, Math.min(i.height - h, (i.height - h) / 2 - h * 0.08));
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  c.getContext('2d').drawImage(i, x, y, w, h, 0, 0, W, H);
   return c.toDataURL('image/jpeg', 0.88);
 }
