@@ -2,7 +2,7 @@
 import { responder, PRECO_CURRICULO } from './_curriculo-util.js';
 
 export default async function handler(req, res) {
-  const token = process.env.MP_ACCESS_TOKEN;
+  const token = tokenMp();
   if (!token) return responder(res, 503, { erro: 'Pagamento indisponível.' });
   const id = String((req.query && req.query.id) || new URL(req.url, 'http://x').searchParams.get('id') || '').replace(/\D/g, '');
   if (!id) return responder(res, 400, { erro: 'Pagamento inválido.' });
@@ -27,4 +27,9 @@ async function avisarPainel(id, valor) {
     await fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ tipo: 'curriculo_pago', segredo, id, valor }), redirect: 'follow', signal: ctl.signal });
     clearTimeout(t);
   } catch (e) {}
+}
+
+// 🔑 limpa a chave do Mercado Pago (espaço, quebra de linha, aspas ou "Bearer" colados por engano na Vercel)
+function tokenMp() {
+  return String(process.env.MP_ACCESS_TOKEN || '').replace(/^\s*["']?\s*(Bearer\s+)?/i, '').replace(/["']?\s*$/, '').replace(/\s+/g, '');
 }
