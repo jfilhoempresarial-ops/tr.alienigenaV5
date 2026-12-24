@@ -18,9 +18,9 @@ const CNHS = ['A', 'B', 'C', 'D', 'E'];
 const st = { cv: null, foto: '', arquivo: null, pix: null, pago: false, timer: null, modo: 'novo', area: 'motorista', turbo: false, cvSimples: null };
 // 💾 Rascunho salvo SÓ no celular do cliente (localStorage): se cair a internet ou fechar a página, nada se perde.
 const RASC = 'tra_curriculo_rascunho_v1';
-const RASC_DIAS = 15;
+const RASC_DIAS = 7; // 24/12 (Júlio): o currículo pago fica 7 dias no celular, só pra baixar (sem editar)
 function rascLer() {
-  try { const r = JSON.parse(localStorage.getItem(RASC) || 'null'); if (r && Date.now() - (r.em || 0) < RASC_DIAS * 864e5) return r; } catch (e) {}
+  try { const r = JSON.parse(localStorage.getItem(RASC) || 'null'); if (r && Date.now() - (r.pagoEm || r.em || 0) < RASC_DIAS * 864e5) return r; } catch (e) {}
   return null;
 }
 function rascSalvar(parcial) {
@@ -457,7 +457,7 @@ function mostrarPix(pag, j) {
       let voltas = 0;
       st.timer = setInterval(async () => {
         if (++voltas > 200) return clearInterval(st.timer);
-        try { const s = await (await fetch('/api/curriculo-status?id=' + encodeURIComponent(j.id))).json(); if (s.pago) { clearInterval(st.timer); st.pago = true; rascSalvar({ pago: true }); etapaPago(pag); } } catch (err) {}
+        try { const s = await (await fetch('/api/curriculo-status?id=' + encodeURIComponent(j.id))).json(); if (s.pago) { clearInterval(st.timer); st.pago = true; rascSalvar({ pago: true, pagoEm: Date.now() }); etapaPago(pag); } } catch (err) {}
       }, 4000);
 }
 
@@ -470,21 +470,31 @@ function etapaPago(pag) {
     ${folha(st.cv, false)}
     <div class="cv-box" style="margin-top:14px">
       <button class="cv-btn" id="cv-pdf">⬇️ Baixar meu currículo em PDF</button>
+      <button class="cv-btn" id="cv-zap" style="background:#25d366">📲 Mandar o PDF pro WhatsApp</button>
 
       <a class="cv-btn sec" style="text-align:center;text-decoration:none" target="_blank" rel="noopener" href="${gerarLinkWhatsapp(WHATS_TRA, msgZap)}">💬 Falar com a TRA no WhatsApp</a>
       <button class="cv-btn sec" id="cv-outro">🆕 Fazer outro currículo</button>
-      <p class="cv-aviso">Teu currículo fica guardado neste celular por ${RASC_DIAS} dias: se precisar baixar de novo, é só voltar nesta página.</p>
+      <p class="cv-aviso">📅 Teu currículo fica disponível neste celular até <b>${ateQuando()}</b> (${RASC_DIAS} dias) pra baixar de novo: é só voltar nesta página. Depois de pago ele não pode ser editado; pra mudar alguma coisa, faça um novo.</p>
     </div>
     <div class="cv-box" id="cv-vagas"></div>
     <div class="cv-box" id="cv-enviar"></div>`;
   mostrarVagas(el, st.cv); boxEnviar(el);
   el.querySelector('#cv-outro').onclick = () => { if (confirm('Começar outro currículo? O PDF deste tu já baixou?')) { rascApagar(); renderCurriculo(pag.parentElement); } };
+  el.querySelector('#cv-zap').onclick = async (e) => {
+    const bt = e.target; bt.disabled = true; bt.textContent = '⏳ Preparando o PDF…';
+    const nome = 'Curriculo ' + String(st.cv.nome || 'motorista').trim();
+    try {
+      const blob = await gerarPdf(el.querySelector('#cv-folha'), nome, true);
+      const arq = new File([blob], nome + '.pdf', { type: 'application/pdf' });
+      if (navigator.canShare && navigator.canShare({ files: [arq] })) { await navigator.share({ files: [arq], title: nome, text: 'Meu currículo' }); bt.textContent = '✅ Pronto! (toca de novo se precisar)'; }
+      else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nome + '.pdf'; a.click(); bt.textContent = '✅ PDF baixado: abre o WhatsApp e anexa o arquivo'; }
+    } catch (err) { bt.textContent = err && err.name === 'AbortError' ? '📲 Mandar o PDF pro WhatsApp' : '⚠️ Não deu. Toca de novo'; }
+    bt.disabled = false;
+  };
   el.querySelector('#cv-pdf').onclick = async (e) => {
     const bt = e.target; bt.disabled = true; bt.textContent = '⏳ Gerando o PDF…';
     try {
-      await carregarScript('https://cdn.jsdelivr.net/npm/html2pdf.js@0.10.1/dist/html2pdf.bundle.min.js');
-      const nome = 'Curriculo ' + String(st.cv.nome || 'motorista').trim();
-      await window.html2pdf().set({ margin: 0, filename: nome + '.pdf', image: { type: 'jpeg', quality: 0.95 }, html2canvas: { scale: 2, useCORS: true }, jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' } }).from(el.querySelector('#cv-folha')).save();
+      await gerarPdf(el.querySelector('#cv-folha'), 'Curriculo ' + String(st.cv.nome || 'motorista').trim());
       bt.textContent = '✅ PDF baixado! (toca de novo se precisar)';
     } catch (err) { bt.textContent = '⚠️ Não baixou. Toca de novo'; }
     bt.disabled = false;
@@ -565,8 +575,35 @@ async function mostrarVagas(el, cv) {
     <a class="cv-btn sec" style="text-align:center;text-decoration:none" href="/vagas">Ver todas as vagas</a>`;
 }
 
-function carregarScript(src) {
-  if (window.html2pdf) return Promise.resolve();
+// 📄 PDF A4: copia o currículo numa largura fixa de folha (794 px), no TOPO da página (sem depender da rolagem do celular),
+// fotografa (html2canvas) e divide em páginas A4 (jsPDF). Antes saía em branco quando a página estava rolada.
+async function gerarPdf(folhaEl, nome, soArquivo) {
+  await carregarScript('https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js', 'html2canvas');
+  await carregarScript('https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js', 'jspdf');
+  const caixa = document.createElement('div');
+  caixa.style.cssText = 'position:absolute;top:0;left:0;width:794px;background:#fff;z-index:-1;pointer-events:none';
+  const copia = folhaEl.cloneNode(true); copia.removeAttribute('id'); copia.style.cssText = 'max-width:none;width:794px;box-shadow:none;margin:0';
+  caixa.appendChild(copia); document.body.appendChild(caixa);
+  const sx = window.scrollX, sy = window.scrollY;
+  try {
+    window.scrollTo(0, 0);
+    await Promise.all([...copia.querySelectorAll('img')].map((i) => (i.complete ? null : new Promise((ok) => { i.onload = i.onerror = ok; }))));
+    const cv = await window.html2canvas(copia, { scale: 2, useCORS: true, backgroundColor: '#ffffff', scrollX: 0, scrollY: 0, windowWidth: 794, width: 794, x: 0, y: 0 });
+    const pdf = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait' });
+    const pxPag = Math.floor(cv.width * 297 / 210); // altura de uma página A4 em pixels do desenho
+    for (let y = 0, n = 0; y < cv.height - 10; y += pxPag, n++) {
+      const h = Math.min(pxPag, cv.height - y), pg = document.createElement('canvas'); pg.width = cv.width; pg.height = h;
+      const g = pg.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, pg.width, h); g.drawImage(cv, 0, y, cv.width, h, 0, 0, cv.width, h);
+      if (n) pdf.addPage();
+      pdf.addImage(pg.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, 210, h * 210 / cv.width);
+    }
+    if (soArquivo) return pdf.output('blob');
+    pdf.save(nome + '.pdf');
+  } finally { caixa.remove(); window.scrollTo(sx, sy); }
+}
+function ateQuando() { const r = rascLer(), t = new Date((r && (r.pagoEm || r.em)) || Date.now()); t.setDate(t.getDate() + RASC_DIAS); return String(t.getDate()).padStart(2, '0') + '/' + String(t.getMonth() + 1).padStart(2, '0'); }
+function carregarScript(src, global) {
+  if (window[global]) return Promise.resolve();
   return new Promise((ok, erro) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = erro; document.head.appendChild(s); });
 }
 function base64(f) { return new Promise((ok) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1]); r.readAsDataURL(f); }); }
