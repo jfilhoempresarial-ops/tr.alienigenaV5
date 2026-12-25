@@ -29,6 +29,13 @@ function rascSalvar(parcial) {
   try { delete r.arquivo; localStorage.setItem(RASC, JSON.stringify(r)); } catch (e) {} // arquivo grande demais: guarda o resto
 }
 function rascApagar() { try { localStorage.removeItem(RASC); } catch (e) {} }
+// 📄 25/12 (Júlio): CURRÍCULOS PRONTOS (pagos) ficam numa lista neste celular por 7 dias, cada um com Abrir PDF e WhatsApp.
+// Assim dá pra fazer vários no mesmo celular (o teu e o de um colega): o pago sai do rascunho e o formulário fica livre.
+const PAGOS = 'tra_curriculo_pagos_v1';
+function pagosLer() { try { const L = JSON.parse(localStorage.getItem(PAGOS) || '[]'); return (Array.isArray(L) ? L : []).filter((x) => x && x.cv && Date.now() - (x.pagoEm || 0) < RASC_DIAS * 864e5); } catch (e) { return []; } }
+function pagosGuardar(L) { L = L.slice(0, 12); for (let i = 0; i < 3; i++) { try { localStorage.setItem(PAGOS, JSON.stringify(L)); return true; } catch (e) { L = L.map((x, k) => (k >= L.length - 1 - i ? Object.assign({}, x, { foto: '' }) : x)); } } return false; }
+function pagosAdd(item) { const L = pagosLer().filter((x) => x.id !== item.id); L.unshift(item); pagosGuardar(L); }
+function pagosMigrar() { const r = rascLer(); if (r && r.pago && r.cv) { pagosAdd({ id: (r.pix && r.pix.id) || String(r.pagoEm || Date.now()), nome: r.cv.nome || '', cv: r.cv, foto: r.foto || '', pagoEm: r.pagoEm || Date.now() }); rascApagar(); } }
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 const CSS = `
@@ -104,8 +111,9 @@ function blocoExp(i) {
   </div>`;
 }
 
-export function renderCurriculo(container) {
+export function renderCurriculo(container, modoInicial) {
   clearInterval(st.timer);
+  pagosMigrar(); // o pago que estava no rascunho vai pra lista de prontos
   Object.assign(st, { cv: null, foto: '', arquivo: null, pix: null, pago: false, modo: 'novo', area: 'motorista', turbo: false, cvSimples: null });
   container.innerHTML = `
   <style>${CSS}</style>
@@ -117,13 +125,15 @@ export function renderCurriculo(container) {
     </div>
     <div class="cv-modos"><button type="button" data-modo="novo" class="on">🆕 Fazer novo<small>preenche teus dados</small></button><button type="button" data-modo="consertar">🔧 Consertar o meu<small>manda o teu e diz o que mudar</small></button><button type="button" data-modo="enviar">📨 Só enviar<small>grátis: manda o teu currículo</small></button></div>
     <div class="cv-passos"><span>1️⃣ Preenche ou manda o teu currículo</span><span>2️⃣ Vê a prévia pronta</span><span>3️⃣ Paga ${PRECO} no Pix</span><span>4️⃣ Baixa o PDF</span></div>
+    <div id="cv-prontos"></div>
     <div id="cv-etapa"></div>
     <div id="cv-res"></div>
   </section>`;
   etapaForm(container);
+  listaProntos(container);
   const cta = container.querySelector('#cv-cta');
   if (cta) cta.onclick = () => { const alvo = container.querySelector('.cv-modos'); if (alvo) alvo.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
-  let pedido = ''; try { pedido = new URLSearchParams(location.search).get('modo') || ''; } catch (e) {}
+  let pedido = modoInicial || ''; if (!pedido) try { pedido = new URLSearchParams(location.search).get('modo') || ''; } catch (e) {}
   if (['novo', 'consertar', 'enviar'].includes(pedido)) {
     const r0 = rascLer();
     if (r0 && r0.cv && !r0.pago && (r0.modo || 'novo') !== pedido) rascSalvar({ cv: null, pix: null, enviadoTra: false }); // veio pelo botão: começa no modo pedido
@@ -134,8 +144,7 @@ export function renderCurriculo(container) {
   if (r && r.cv) {
     st.cv = r.cv; st.modo = r.modo || 'novo'; st.turbo = !!r.turbo; st.cvSimples = r.cvSimples || null;
     const pag = container.querySelector('.cv-pag');
-    if (r.pago) { st.pago = true; pag.querySelector('#cv-etapa').style.display = 'none'; etapaPago(pag); }
-    else if (r.modo === 'enviar' && r.enviadoTra) etapaEnviado(pag);
+    if (r.modo === 'enviar' && r.enviadoTra) etapaEnviado(pag);
     else { etapaPrevia(pag); if (r.pix && Date.now() - (r.pix.em || 0) < 30 * 60e3) mostrarPix(pag, r.pix); }
   }
 }
@@ -169,6 +178,7 @@ function etapaForm(container) {
       <p class="cv-aviso" style="margin:0 0 6px" id="cv-arq-txt">Manda a foto ou o PDF que a gente aproveita e corrige. Pode preencher só o que faltar.</p>
       <div class="cv-arqs"><label>📷 Tirar foto do currículo<input type="file" class="cv-arq" accept="image/*" capture="environment"></label><label>📁 Escolher foto ou PDF<input type="file" class="cv-arq" accept="image/*,application/pdf"></label></div>
       <div class="cv-ok" id="cv-arq-ok"></div>
+      <button type="button" class="cv-btn" id="cv-ler" style="display:none">📥 Ler meu currículo e preencher os campos (pra editar aqui)</button>
     </div>
     <div class="cv-box" data-so="consertar" style="display:none">
       <h2>✍️ O que tu quer mudar?</h2>
@@ -179,7 +189,7 @@ function etapaForm(container) {
       <div class="cv-ok cv-foto-ok"></div>
     </div>
     <div class="cv-box" data-so="novo consertar enviar">
-      <h2>🙋 Teus dados <small style="font-weight:500;font-size:.75rem;color:#555">(obrigatórios, menos o e-mail)</small></h2>
+      <h2>🙋 Teus dados <small style="font-weight:500;font-size:.75rem;color:#555">(obrigatórios, menos o e-mail)</small></h2><p class="cv-aviso" data-so="consertar enviar" style="margin:-4px 0 8px">📎 Mandou o currículo lá em cima? Pode deixar em branco: a gente tira nome, endereço e telefones dele. Só preenche o que quiser mudar.</p>
       <label>Nome completo</label><input type="text" name="nome" autocomplete="name">
       <label>Estado civil</label><div class="cv-chips">${['Solteiro(a)', 'Casado(a)', 'União estável', 'Divorciado(a)', 'Viúvo(a)'].map((v) => `<label><input type="radio" name="estadoCivil" value="${v}"> ${v}</label>`).join('')}</div>
       <label>Endereço (rua, número e bairro)</label><input type="text" name="endereco" placeholder="Ex.: Rua São José, 123, Centro" autocomplete="street-address">
@@ -265,7 +275,8 @@ function etapaForm(container) {
     trocarModo(st.modo);
   };
   el.querySelectorAll('[data-area-bt]').forEach((b) => { b.onclick = () => { trocarArea(b.dataset.areaBt); guardar(); }; });
-  pag.querySelectorAll('.cv-modos button[data-modo]').forEach((b) => { b.onclick = () => { if (pag.querySelector('#cv-etapa').style.display !== 'none') { trocarModo(b.dataset.modo); guardar(); } }; });
+  pag.querySelectorAll('.cv-modos button[data-modo]').forEach((b) => { b.onclick = () => { if (pag.querySelector('#cv-etapa').style.display !== 'none') { trocarModo(b.dataset.modo); guardar(); return; }
+    if (st.pago || confirm('Começar outro currículo? O que está na tela sai daqui.')) { const cont = pag.parentElement; rascApagar(); renderCurriculo(cont, b.dataset.modo); setTimeout(() => { const f = cont.querySelector('#cv-etapa'); if (f) f.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 50); } }; });
   // ♻️ Volta o que ele já tinha digitado
   const r = rascLer();
   if (r && (r.form || r.foto || r.arquivo)) {
@@ -285,13 +296,46 @@ function etapaForm(container) {
     else st.arquivo = { tipo: 'image/jpeg', base64: (await imagemReduzida(f, 1600)).split(',')[1] };
     ok.textContent = '✅ Currículo recebido: ' + f.name;
     rascSalvar({ arquivo: st.arquivo, arquivoNome: f.name });
+    const bl = el.querySelector('#cv-ler'); if (bl) bl.style.display = '';
   }; });
+  // 📥 25/12 (Júlio): a IA LÊ o currículo (foto/PDF), preenche TODOS os campos do formulário e tira a FOTO da pessoa dele
+  // → a pessoa edita aqui mesmo (tira empresa, muda telefone, troca a foto) e monta o PDF novo.
+  const btLer = el.querySelector('#cv-ler');
+  if (btLer) { if (st.arquivo) btLer.style.display = '';
+    btLer.onclick = async () => {
+      if (!st.arquivo) return alert('Manda a foto ou o PDF do currículo primeiro.');
+      const msg = el.querySelector('#cv-msg'); btLer.disabled = true; btLer.textContent = '⏳ Lendo teu currículo… (uns 20 segundos)';
+      try {
+        const r = await fetch('/api/curriculo-gerar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ modo: 'ler', arquivo: st.arquivo, opcoes: { cnh_motorista: CNHS, cnh_outros: CNHS_OPC, veiculos: VEICULOS, maquinas: MAQUINAS, tarefas: TAREFAS_AJ, viajar: VIAJAR } }) });
+        const j = await r.json(); if (!r.ok || !j.ler) throw new Error(j.erro || 'Não consegui ler agora.');
+        const L = j.ler, area = AREAS[L.area] ? L.area : 'motorista', P = { motorista: 'm_', ajudante: 'a_', operador: 'o_', outra: 'x_' }[area];
+        const so = (lista, ops) => (Array.isArray(lista) ? lista : String(lista || '').split(/[,;]/)).map((x) => String(x || '').trim()).map((x) => ops.find((o) => semAcento(o) === semAcento(x))).filter(Boolean);
+        const tx = (v) => String(v == null ? '' : v).trim();
+        const campos = { nome: tx(L.nome), endereco: tx(L.endereco), cidade: tx(L.cidade), telefone: tx(L.telefone), telRecado: tx(L.telRecado), email: tx(L.email), idade: tx(L.idade), escolaridade: tx(L.escolaridade), extras: tx(L.extras) };
+        campos[P + 'tempo'] = tx(L.tempo); campos[P + 'cursos'] = tx(L.cursos); campos[P + 'cargo'] = tx(L.cargo);
+        if (area === 'motorista') campos.m_rotas = tx(L.rotas); if (area === 'operador') campos.o_obras = tx(L.obras); if (area === 'outra') campos.x_habilidades = tx(L.habilidades);
+        const checks = { estadoCivil: so([L.estadoCivil], ['Solteiro(a)', 'Casado(a)', 'União estável', 'Divorciado(a)', 'Viúvo(a)']) };
+        checks[P + 'cnh'] = so(L.cnh, area === 'motorista' ? CNHS : CNHS_OPC);
+        if (area === 'motorista') checks.m_veiculos = so(L.veiculos, VEICULOS); if (area === 'operador') checks.o_maquinas = so(L.maquinas, MAQUINAS); if (area === 'ajudante') checks.a_tarefas = so(L.tarefas, TAREFAS_AJ);
+        if (area !== 'outra') checks[P + 'viajar'] = so(L.viajar, VIAJAR);
+        const exps = (Array.isArray(L.experiencias) ? L.experiencias : []).filter((x) => x && (x.empresa || x.cargo)).slice(0, 5).map((x) => ({ empresa: tx(x.empresa), cargo: tx(x.cargo), periodo: tx(x.periodo), atividades: Array.isArray(x.atividades) ? x.atividades.join('\n') : tx(x.atividades) }));
+        let foto = st.foto || '';
+        if (L.foto && Number(L.foto.w) > 0 && Number(L.foto.h) > 0) { try { foto = await fotoDoCurriculo(st.arquivo, L.foto); } catch (er) {} }
+        const cont = el.closest('.cv-pag').parentElement;
+        rascSalvar({ form: { campos, checks, exps }, modo: 'novo', area, foto, arquivo: null, arquivoNome: '', cv: null, pix: null, lido: true });
+        renderCurriculo(cont, 'novo');
+        const et = cont.querySelector('#cv-etapa');
+        if (et) { et.insertAdjacentHTML('afterbegin', '<div class="cv-box" style="border-left:5px solid #1c6e3a"><b>✅ Li teu currículo e preenchi os campos.</b><p class="cv-aviso" style="margin:4px 0 0">Confere tudo aqui embaixo: muda o que quiser (tira empresa, troca telefone, ' + (foto ? 'troca a foto' : 'coloca uma foto') + ') e toque em ✨ Montar meu currículo pra ver a prévia e baixar o PDF novo.</p></div>'); et.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+      } catch (err) { btLer.disabled = false; btLer.textContent = '📥 Ler meu currículo e preencher os campos (pra editar aqui)'; if (msg) msg.innerHTML = `<div class="cv-erro">⚠️ ${esc(err.message)}</div>`; alert(err.message); }
+    }; }
   el.querySelector('#cv-form').onsubmit = async (e) => {
     e.preventDefault();
     const fd = new FormData(e.target), msg = el.querySelector('#cv-msg'), bt = e.target.querySelector('button[type=submit]');
     if (!el.querySelector('#cv-lgpd').checked) { msg.innerHTML = '<div class="cv-erro">⚠️ Marque a autorização aqui em cima do botão.</div>'; return; }
     const pedido = String(fd.get('pedido') || '').trim();
-    const faltaDado = (() => { const t = (k) => String(fd.get(k) || '').trim();
+    // 25/12 (Júlio): no 🔧 Consertar e no 📨 Só enviar com o currículo anexado, a IA tira nome, endereço, telefones etc. do próprio currículo: os campos ficam opcionais (o que for digitado vale mais)
+    const leDoArquivo = (st.modo === 'consertar' || st.modo === 'enviar') && !!st.arquivo;
+    const faltaDado = leDoArquivo ? '' : (() => { const t = (k) => String(fd.get(k) || '').trim();
       if (t('nome').length < 5 || t('nome').split(' ').length < 2) return 'Escreve teu nome completo.';
       if (!t('estadoCivil')) return 'Marca teu estado civil.';
       if (t('endereco').length < 5) return 'Escreve teu endereço (rua, número e bairro).';
@@ -303,8 +347,6 @@ function etapaForm(container) {
     if (faltaDado) { msg.innerHTML = `<div class="cv-erro">⚠️ ${faltaDado}</div>`; return; }
     if (st.modo === 'enviar') {
       if (!st.arquivo) { msg.innerHTML = '<div class="cv-erro">⚠️ Manda a foto ou o PDF do teu currículo lá em cima.</div>'; return; }
-      if (String(fd.get('nome') || '').trim().length < 3) { msg.innerHTML = '<div class="cv-erro">⚠️ Escreve teu nome completo.</div>'; return; }
-      if (String(fd.get('telefone') || '').replace(/\D/g, '').length < 10) { msg.innerHTML = '<div class="cv-erro">⚠️ Coloca teu WhatsApp com DDD pra empresa conseguir te chamar.</div>'; return; }
     }
     if (st.modo === 'consertar') {
       if (!st.arquivo) { msg.innerHTML = '<div class="cv-erro">⚠️ Manda a foto ou o PDF do teu currículo lá em cima.</div>'; return; }
@@ -313,6 +355,7 @@ function etapaForm(container) {
     const g = (k) => String(fd.get(k) || '').trim(), gl = (k) => fd.getAll(k).filter((v) => v !== 'Não tenho').join(', ');
     const P = { motorista: 'm_', ajudante: 'a_', operador: 'o_', outra: 'x_' }[st.area];
     const pessoais = { nome: g('nome'), estado_civil: g('estadoCivil'), endereco: g('endereco'), cidade: g('cidade'), telefone: g('telefone'), telefone_recado: g('telRecado'), email: g('email'), idade: g('idade') };
+    Object.keys(pessoais).forEach((k) => { if (!pessoais[k]) delete pessoais[k]; }); // vazio não apaga o que está no currículo
     const dados = st.modo === 'consertar' ? pessoais : {
       area: AREAS[st.area].replace(/^\S+\s/, ''),
       ...pessoais, escolaridade: g('escolaridade'),
@@ -332,7 +375,12 @@ function etapaForm(container) {
       const r = await fetch('/api/curriculo-gerar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(st.modo === 'consertar' ? { modo: 'consertar', pedido, arquivo: st.arquivo, fotoNova: !!st.foto, pessoais } : { dados, arquivo: st.arquivo }) });
       const j = await r.json();
       if (!r.ok || !j.cv) throw new Error(j.erro || 'Não deu certo agora.');
-      st.cv = j.cv; Object.assign(st.cv, { nome: pessoais.nome, estadoCivil: pessoais.estado_civil, endereco: pessoais.endereco, cidade: pessoais.cidade, telefone: pessoais.telefone, telRecado: pessoais.telefone_recado, email: pessoais.email || st.cv.email || '', idade: pessoais.idade || st.cv.idade || '' });
+      st.cv = j.cv; const dig = { nome: pessoais.nome, estadoCivil: pessoais.estado_civil, endereco: pessoais.endereco, cidade: pessoais.cidade, telefone: pessoais.telefone, telRecado: pessoais.telefone_recado, email: pessoais.email, idade: pessoais.idade };
+      Object.keys(dig).forEach((k) => { if (dig[k]) st.cv[k] = dig[k]; else if (st.cv[k] == null) st.cv[k] = ''; });
+      // ✍️ o que a IA leu do currículo aparece preenchido nos campos (pra conferir ou mudar)
+      const formEl = e.target; ['nome', 'endereco', 'cidade', 'telefone', 'telRecado', 'email', 'idade'].forEach((k) => { const i = formEl.querySelector('[name=' + k + ']'); if (i && !i.value && st.cv[k]) i.value = st.cv[k]; });
+      if (st.cv.estadoCivil && !formEl.querySelector('input[name=estadoCivil]:checked')) { const ec = [...formEl.querySelectorAll('input[name=estadoCivil]')].find((x) => x.value.toLowerCase().slice(0, 5) === String(st.cv.estadoCivil).toLowerCase().slice(0, 5)); if (ec) ec.checked = true; }
+      try { formEl.dispatchEvent(new Event('change')); } catch (er) {}
       if (st.modo !== 'consertar') st.cv.area = st.area;
       st.turbo = false; st.cvSimples = null;
       rascSalvar({ cv: st.cv, pix: null, pago: false, turbo: false, cvSimples: null, enviadoTra: false });
@@ -472,7 +520,7 @@ function mostrarPix(pag, j) {
       let voltas = 0;
       st.timer = setInterval(async () => {
         if (++voltas > 200) return clearInterval(st.timer);
-        try { const s = await (await fetch('/api/curriculo-status?id=' + encodeURIComponent(j.id))).json(); if (s.pago) { clearInterval(st.timer); st.pago = true; rascSalvar({ pago: true, pagoEm: Date.now() }); etapaPago(pag); } } catch (err) {}
+        try { const s = await (await fetch('/api/curriculo-status?id=' + encodeURIComponent(j.id))).json(); if (s.pago) { clearInterval(st.timer); st.pago = true; pagosAdd({ id: j.id, nome: st.cv.nome || '', cv: st.cv, foto: st.foto || '', pagoEm: Date.now() }); rascApagar(); etapaPago(pag); listaProntos(pag.parentElement); } } catch (err) {}
       }, 4000);
 }
 
@@ -489,12 +537,12 @@ function etapaPago(pag) {
 
       <a class="cv-btn sec" style="text-align:center;text-decoration:none" target="_blank" rel="noopener" href="${gerarLinkWhatsapp(WHATS_TRA, msgZap)}">💬 Falar com a TRA no WhatsApp</a>
       <button class="cv-btn sec" id="cv-outro">🆕 Fazer outro currículo</button>
-      <p class="cv-aviso">📅 Teu currículo fica disponível neste celular até <b>${ateQuando()}</b> (${RASC_DIAS} dias) pra baixar de novo: é só voltar nesta página. Depois de pago ele não pode ser editado; pra mudar alguma coisa, faça um novo.</p>
+      <p class="cv-aviso">📅 Ele fica em <b>📄 Currículos prontos</b> (lá em cima) neste celular por ${RASC_DIAS} dias, pra abrir o PDF de novo. Depois de pago não dá pra editar; pra fazer o de outra pessoa, toque em 🆕 Fazer novo, 🔧 Consertar ou 📨 Só enviar.</p>
     </div>
     <div class="cv-box" id="cv-vagas"></div>
     <div class="cv-box" id="cv-enviar"></div>`;
   mostrarVagas(el, st.cv); boxEnviar(el);
-  el.querySelector('#cv-outro').onclick = () => { if (confirm('Começar outro currículo? O PDF deste tu já baixou?')) { rascApagar(); renderCurriculo(pag.parentElement); } };
+  el.querySelector('#cv-outro').onclick = () => { rascApagar(); renderCurriculo(pag.parentElement, 'novo'); }; // o pago já está em 📄 Currículos prontos
   el.querySelector('#cv-zap').onclick = async (e) => {
     const bt = e.target; bt.disabled = true; bt.textContent = '⏳ Preparando o PDF…';
     const nome = 'Curriculo ' + String(st.cv.nome || 'motorista').trim();
@@ -514,6 +562,36 @@ function etapaPago(pag) {
     } catch (err) { bt.textContent = '⚠️ Não baixou. Toca de novo'; }
     bt.disabled = false;
   };
+}
+
+// 📄 lista dos currículos prontos deste celular (cada um: Abrir PDF · WhatsApp)
+function listaProntos(container) {
+  const box = container.querySelector('#cv-prontos'); if (!box) return;
+  const L = pagosLer(); if (!L.length) { box.innerHTML = ''; return; }
+  const dt = (t) => { const d = new Date(t); return String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0'); };
+  box.innerHTML = `<div class="cv-box"><h2 style="margin:0 0 6px">📄 Currículos prontos neste celular</h2>
+    ${L.map((x, i) => `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;border-top:1px solid #eee;padding:8px 0">
+      <div style="flex:1;min-width:150px"><b>${esc(x.nome || 'Currículo')}</b><br><small style="color:#666">pago em ${dt(x.pagoEm)} · fica até ${dt(x.pagoEm + RASC_DIAS * 864e5)}</small></div>
+      <button type="button" class="cv-btn" style="width:auto;margin:0;padding:9px 12px;font-size:.95rem" data-pronto-pdf="${i}">📄 Abrir PDF</button>
+      <button type="button" class="cv-btn" style="width:auto;margin:0;padding:9px 12px;font-size:.95rem;background:#25d366" data-pronto-zap="${i}">📲 WhatsApp</button></div>`).join('')}
+    <p class="cv-aviso" style="margin:6px 0 0">Pra fazer o de outra pessoa, use os botões 🆕 Fazer novo, 🔧 Consertar ou 📨 Só enviar aqui embaixo.</p></div>`;
+  const gera = async (x) => {
+    const antes = st.foto; st.foto = x.foto || '';
+    const tmp = document.createElement('div'); tmp.style.cssText = 'position:absolute;left:-10000px;top:0;width:794px'; tmp.innerHTML = folha(x.cv, false); document.body.appendChild(tmp);
+    try { return await gerarPdf(tmp.querySelector('#cv-folha') || tmp.firstElementChild, 'Curriculo ' + String(x.nome || 'motorista').trim(), true); } finally { tmp.remove(); st.foto = antes; }
+  };
+  box.querySelectorAll('[data-pronto-pdf]').forEach((b) => { b.onclick = async () => {
+    const x = L[Number(b.dataset.prontoPdf)], t0 = b.textContent; b.disabled = true; b.textContent = '⏳ Gerando…';
+    try { const blob = await gera(x), a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'Curriculo ' + String(x.nome || '').trim() + '.pdf'; document.body.appendChild(a); a.click(); a.remove();
+      b.textContent = '✅ Baixado: toque pra abrir'; } catch (e) { b.textContent = '⚠️ Tenta de novo'; }
+    setTimeout(() => { b.textContent = t0; b.disabled = false; }, 2500); }; });
+  box.querySelectorAll('[data-pronto-zap]').forEach((b) => { b.onclick = async () => {
+    const x = L[Number(b.dataset.prontoZap)], t0 = b.textContent, nome = 'Curriculo ' + String(x.nome || 'motorista').trim(); b.disabled = true; b.textContent = '⏳ Preparando…';
+    try { const blob = await gera(x), arq = new File([blob], nome + '.pdf', { type: 'application/pdf' });
+      if (navigator.canShare && navigator.canShare({ files: [arq] })) await navigator.share({ files: [arq], title: nome, text: 'Currículo' });
+      else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nome + '.pdf'; a.click(); }
+      b.textContent = t0; } catch (e) { b.textContent = e && e.name === 'AbortError' ? t0 : '⚠️ Tenta de novo'; }
+    setTimeout(() => { b.textContent = t0; b.disabled = false; }, 2000); }; });
 }
 
 // 💼 Vagas abertas (SINE + outras) que combinam com a função e a cidade do currículo
@@ -643,6 +721,25 @@ async function imagemReduzida(f, max) {
   const i = await carregarImg(f), k = Math.min(1, max / Math.max(i.width, i.height));
   const c = document.createElement('canvas'); c.width = Math.round(i.width * k); c.height = Math.round(i.height * k);
   c.getContext('2d').drawImage(i, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', 0.85);
+}
+// 📷 recorta a foto da pessoa de dentro do currículo (imagem ou página 1 do PDF), pela caixa em % que a IA achou
+async function fotoDoCurriculo(arq, cx) {
+  let fonte;
+  if (arq.tipo === 'application/pdf') {
+    await carregarScript('https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js', 'pdfjsLib');
+    window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
+    const bin = atob(arq.base64), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    const pdf = await window.pdfjsLib.getDocument({ data: u8 }).promise, pg = await pdf.getPage(1), vp = pg.getViewport({ scale: 2.2 });
+    fonte = document.createElement('canvas'); fonte.width = vp.width; fonte.height = vp.height;
+    await pg.render({ canvasContext: fonte.getContext('2d'), viewport: vp }).promise;
+  } else fonte = await new Promise((ok, erro) => { const i = new Image(); i.onload = () => ok(i); i.onerror = erro; i.src = 'data:' + (arq.tipo || 'image/jpeg') + ';base64,' + arq.base64; });
+  const W0 = fonte.width, H0 = fonte.height, pad = 0.02;
+  let x = Math.max(0, (Number(cx.x) / 100 - pad) * W0), y = Math.max(0, (Number(cx.y) / 100 - pad) * H0), w = Math.min(W0 - x, (Number(cx.w) / 100 + 2 * pad) * W0), h = Math.min(H0 - y, (Number(cx.h) / 100 + 2 * pad) * H0);
+  if (w < 20 || h < 20) throw new Error('foto pequena');
+  const W = 420, H = 500, k = W / H; // 3x4, centrado na caixa
+  if (w / h > k) { const nw = h * k; x += (w - nw) / 2; w = nw; } else { const nh = w / k; y += (h - nh) / 2; h = nh; }
+  const c = document.createElement('canvas'); c.width = W; c.height = H; c.getContext('2d').drawImage(fonte, x, y, w, h, 0, 0, W, H);
+  return c.toDataURL('image/jpeg', 0.88);
 }
 async function fotoQuadrada(f) {
   // retrato 3x4 (estilo foto de currículo), puxando um pouco pra cima pra pegar o rosto
