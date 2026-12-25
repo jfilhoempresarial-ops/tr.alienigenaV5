@@ -1,4 +1,5 @@
 import { renderCarrosselBanners } from '../components/carrossel-banners.js';
+import { buscarBannersPorCategoria, registrarClique } from '../services/banners.service.js';
 import { buscarVagas, buscarOutrasVagas } from '../services/vagas.service.js';
 import { buscarTodosFretes, NOME_ESTADO } from '../services/fretes.service.js';
 import { buscarAniversariantesDaSemana, buscarAniversariantesDoMes } from '../services/aniversariantes.service.js';
@@ -365,8 +366,8 @@ export function renderHome(container) {
         </div>
       </div>
 
-      <a href="https://wa.me/558881938793?text=${encodeURIComponent('Olá! Vi o anúncio da Lions Mutual no TRA da Estrada e quero saber mais sobre proteção veicular.')}" target="_blank" rel="noopener" class="banner-lions-mutual">
-        <img src="/images/banner-lions-mutual.jpg" alt="Lions Mutual - Proteção Veicular" />
+      <a id="banner-fixo-1" href="https://wa.me/5588988621481?text=${encodeURIComponent('Olá! Vi no site da TRA e quero fazer minha AET.')}" target="_blank" rel="noopener" class="banner-lions-mutual">
+        <img src="/images/banner-aet.jpg" alt="Faça tua AET por apenas R$ 49,90 - chama no WhatsApp da TRA" />
       </a>
 
       <div class="home-secao">
@@ -405,6 +406,7 @@ export function renderHome(container) {
   carregarVagasDestaque(container);
   carregarFretesResumo(container);
   renderCarrosselBanners('carrossel-banners-marcas', 'home-vertical');
+  aplicarBannerFixo(container.querySelector('#banner-fixo-1'), 'home-fixo-1');
   renderVozMotorista(container);
   carregarManchetes(container);
   carregarAniversariantes(container);
@@ -565,6 +567,28 @@ function renderMiniCardEmpresa(empresa) {
   `;
 }
 
+// 📌 Banners FIXOS da home, trocados pelo painel (Firestore "banners", posição home-fixo-1 / home-fixo-2).
+// Sem banner cadastrado na posição, fica a imagem padrão do código (AET e currículo).
+// Mais de um banner na mesma posição: sorteia um a cada visita.
+async function aplicarBannerFixo(link, posicao) {
+  if (!link) return;
+  try {
+    const lista = await buscarBannersPorCategoria(posicao);
+    const b = lista.find((x) => x.imagemUrl);
+    if (!b) return;
+    const img = link.querySelector('img');
+    if (img) { img.src = b.imagemUrl; img.alt = b.empresaNome || 'TRA da Estrada'; }
+    const href = b.whatsapp
+      ? gerarLinkWhatsapp(b.whatsapp, `Olá! Vi o anúncio${b.empresaNome ? ' da ' + b.empresaNome : ''} no TRA da Estrada e quero saber mais.`)
+      : b.link || '#';
+    link.href = href;
+    if (href.startsWith('/')) { link.removeAttribute('target'); link.rel = ''; } else { link.target = '_blank'; link.rel = 'noopener sponsored'; }
+    link.addEventListener('click', () => registrarClique(b.id, b.empresaNome));
+  } catch (erro) {
+    console.error('Banner fixo:', posicao, erro);
+  }
+}
+
 async function carregarAniversariantes(container) {
   const secao = container.querySelector('#secao-aniversariantes');
   const alvo = container.querySelector('#aniversariantes-resumo');
@@ -572,10 +596,11 @@ async function carregarAniversariantes(container) {
 
   // O banner de publicidade é fixo e continua aparecendo mesmo sem aniversariante na semana.
   bannerAlvo.innerHTML = `
-    <a href="#" class="aniversario-publicidade">
-      <img src="/images/publicidade-aniversario.jpg" alt="Publicidade" />
+    <a href="/curriculo?modo=novo" class="aniversario-publicidade">
+      <img src="/images/banner-curriculo.jpg" alt="Monte teu currículo por apenas R$ 9,90" />
     </a>
   `;
+  aplicarBannerFixo(bannerAlvo.querySelector('a'), 'home-fixo-2');
 
   try {
     const [semana, mes] = await comTimeout(
