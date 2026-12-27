@@ -1,14 +1,14 @@
 // 📢 27/12 (Júlio) · RECLAME AQUI MOTORISTA · um "site dentro do site": abre com cabeçalho próprio (sem o menu da TRA)
 // · /reclame-aqui-motorista ............ início: busca, mais reclamadas, melhores, últimas avaliações, ranking por cidade
 // · /reclame-aqui-motorista/<empresa> .. página da empresa: reputação, espera mais comum, o que tem, avaliações e respostas
-// O motorista avalia onde carrega, descarrega e é atendido. Estrelas e ícones aparecem na hora; comentário, lugar novo e resposta
-// da empresa passam pela aprovação da TRA (painel). Nome obrigatório (aparece primeiro nome + inicial); WhatsApp opcional, só a TRA vê.
+// O motorista avalia onde carrega, descarrega e é atendido. 🔓 27/12: nota, comentário e lugar novo entram NA HORA (a TRA confere depois
+// no painel e tira o que for falso ou ofensivo). Só a resposta da empresa passa pela TRA. Nome obrigatório (aparece primeiro nome + inicial); WhatsApp opcional, só a TRA vê.
 // Visual da TRA (verde, o ET), não copia o site de nenhuma outra empresa. A página pronta pro Google sai do /api/rcl-pagina.
 import { buscarTodasEmpresas } from '../services/empresas.service.js';
 import { collection, query, where, limit, getDocs } from 'firebase/firestore';
 import { db } from '../firebase/config.js';
 import { definirSeo } from '../components/seo.js';
-import { RCL_BASE, ESPERAS, ITENS, TIPOS, norm, esc, estrelasDe, estrelasTxt, agrupar, urlEmpresa, tipoNome, dataBr } from '../data/rcl-util.js';
+import { RCL_BASE, ESPERAS, ITENS, TIPOS, norm, chaveBusca, bate, esc, estrelasDe, estrelasTxt, agrupar, urlEmpresa, tipoNome, dataBr } from '../data/rcl-util.js';
 
 const VERDE = '#14381f', VERDE2 = '#1f7a3a', AMARELO = '#f5a623';
 const BTN = 'display:block;width:100%;box-sizing:border-box;padding:13px;border:0;border-radius:12px;font:inherit;font-weight:800;font-size:1rem;cursor:pointer';
@@ -45,7 +45,7 @@ function cabecalho() {
     <div class="rcl-wrap" style="padding-top:14px;padding-bottom:18px">
       <div style="display:flex;align-items:center;gap:10px">
         <a href="${RCL_BASE}" style="display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none;flex:1">
-          <img src="/images/et-botao.png" alt="" style="width:42px;height:42px;border-radius:50%;background:#fff">
+          <img src="/images/logo-tra.png" alt="TRA" style="width:64px;height:40px;object-fit:cover;border-radius:10px;background:#fff">
           <span><b style="font-size:1.25rem;letter-spacing:.3px">RECLAME AQUI MOTORISTA</b><small style="display:block;opacity:.9">a voz do motorista sobre onde ele carrega, descarrega e é atendido</small></span>
         </a>
         <a href="/" style="color:#fff;font-size:.85rem;text-decoration:none;border:1px solid rgba(255,255,255,.6);border-radius:999px;padding:5px 10px;white-space:nowrap">TRA ↩</a>
@@ -177,7 +177,7 @@ export async function renderReclame(container, slug) {
   function passoBusca(msg, q0) {
     $('#rcl-passo').innerHTML = `<div style="${CARD};border:2px solid ${VERDE2}">
       ${msg ? `<p style="background:#eef7ef;color:${VERDE};border-radius:10px;padding:10px;margin:0 0 10px;font-weight:700">${msg}</p>` : ''}
-      <div style="display:flex;justify-content:space-between;align-items:center"><b>📢 Avaliar um lugar</b><button id="rcl-fechar" style="background:none;border:0;font-size:1.2rem;cursor:pointer">✕</button></div>
+      <div style="display:flex;justify-content:space-between;align-items:center"><b>📢 Avaliar um lugar</b><button id="rcl-fechar" style="background:none;border:0;color:#333;font-size:1.2rem;cursor:pointer">✕</button></div>
       <form id="rcl-f" style="margin-top:8px">
         <input id="rcl-q" placeholder="Nome da empresa (ex.: Atacadão)" value="${esc(q0 || '')}" style="${CAMPO}" required>
         <input id="rcl-c" placeholder="Cidade (ex.: Sobral)" style="${CAMPO}">
@@ -188,33 +188,35 @@ export async function renderReclame(container, slug) {
     if (msg) return;
     $('#rcl-passo').scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
+  // 🔎 27/12 (Júlio): procura SOZINHO no cadastro da TRA e no Google, de uma vez, e mostra as sugestões juntas.
+  // Aceita do jeito que o motorista fala: "mateus" acha "Mix Mateus", sem acento, letra trocada (th/t, y/i, letra dobrada) e um erro de digitação.
   let EMPS = null;
   async function procurar(q, cid) {
-    const res = $('#rcl-res'); res.innerHTML = '<p style="color:#666">Procurando no cadastro da TRA…</p>';
+    const res = $('#rcl-res'); res.innerHTML = '<p style="color:#666">🔎 Procurando…</p>';
     if (!EMPS) { try { EMPS = await buscarTodasEmpresas(); } catch (e) { EMPS = []; } }
-    const nq = norm(q), nc = norm(cid);
-    const achadas = EMPS.filter((e) => norm(e.nome).includes(nq) && (!nc || norm(e.cidade).includes(nc))).slice(0, 8);
-    const item = (x, i, o) => `<button data-esc="${o}:${i}" style="display:block;width:100%;text-align:left;margin:6px 0;padding:11px;border:1px solid #ddd;border-radius:12px;background:#fafafa;font:inherit;cursor:pointer"><b>${esc(x.nome)}</b><br><small style="color:#666">${esc(x.endereco || '')}${x.cidade ? ' · ' + esc(x.cidade) : ''}</small></button>`;
-    res.innerHTML = (achadas.length ? `<p style="margin:10px 0 0"><b>No cadastro da TRA:</b></p>${achadas.map((x, i) => item(x, i, 's')).join('')}` : '<p style="margin:10px 0 0">Não achei no cadastro da TRA.</p>') +
-      `<button id="rcl-google" style="${BTN};background:#eef7ef;color:${VERDE};margin-top:8px">🌐 Procurar no Google</button><div id="rcl-g"></div>`;
-    const ligar = (lista, o) => res.querySelectorAll(`[data-esc^="${o}:"]`).forEach((b) => { b.onclick = () => passoAvaliar(lista[Number(b.dataset.esc.split(':')[1])], o); });
-    ligar(achadas, 's');
-    $('#rcl-google').onclick = async () => {
-      const g = $('#rcl-g'); g.innerHTML = '<p style="color:#666">Procurando no Google…</p>';
-      let lista = [];
-      try { lista = (await api({ acao: 'buscar', q, cidade: cid })).lugares || []; } catch (e) { g.innerHTML = `<p style="color:#b3261e">${esc(e.message)}</p>`; return; }
-      g.innerHTML = (lista.length ? `<p style="margin:10px 0 0"><b>No Google:</b></p>${lista.map((x, i) => item(x, i, 'g')).join('')}` : '<p>Também não achei no Google.</p>') +
-        `<button id="rcl-novo" style="${BTN};background:#fff;color:${VERDE2};border:2px dashed ${VERDE2};margin-top:8px">➕ Incluir este lugar</button>`;
-      ligar(lista, 'g');
-      $('#rcl-novo').onclick = () => passoAvaliar({ nome: q, cidade: cid, novo: true }, 'n');
-    };
+    const daBase = EMPS.filter((e) => bate(q, e.nome) && (!cid || bate(cid, e.cidade || '') || bate(cid, e.endereco || ''))).slice(0, 8)
+      .map((e) => ({ o: 's', id: e.id, nome: e.nome, endereco: e.endereco || '', cidade: e.cidade || '' }));
+    // lugares que já têm avaliação aqui mas ainda não estão no cadastro
+    const jaAval = D.empresas.filter((e) => !e.empresaId && bate(q, e.nome) && (!cid || bate(cid, e.cidade))).slice(0, 5)
+      .map((e) => ({ o: 'n', nome: e.nome, cidade: e.cidade, endereco: '' }));
+    let google = [];
+    try { google = ((await api({ acao: 'buscar', q, cidade: cid })).lugares || []).map((g) => ({ ...g, o: 'g' })); } catch (e) {}
+    const visto = new Set(daBase.concat(jaAval).map((x) => chaveBusca(x.nome) + '|' + chaveBusca(x.cidade)));
+    google = google.filter((g) => !visto.has(chaveBusca(g.nome) + '|' + chaveBusca(g.cidade)));
+    const todos = daBase.concat(jaAval, google);
+    const item = (x, i) => `<button data-esc="${i}" style="display:block;width:100%;text-align:left;margin:6px 0;padding:11px;border:1px solid #ddd;border-radius:12px;background:#fafafa;color:#1f2937;font:inherit;cursor:pointer">
+      <b style="color:#14381f">${esc(x.nome)}</b> <small style="color:${x.o === 'g' ? '#6b7280' : VERDE2}">${x.o === 'g' ? '· Google' : '· TRA'}</small><br><small style="color:#555">${esc(x.endereco || '')}${x.cidade && !String(x.endereco || '').includes(x.cidade) ? (x.endereco ? ' · ' : '') + esc(x.cidade) : ''}</small></button>`;
+    res.innerHTML = (todos.length ? `<p style="margin:10px 0 0"><b>É algum desses? Toque no certo:</b></p>${todos.map(item).join('')}` : '<p style="margin:10px 0 0">Não achei nenhum lugar com esse nome.</p>') +
+      `<button id="rcl-novo" style="${BTN};background:#fff;color:${VERDE2};border:2px dashed ${VERDE2};margin-top:8px">➕ Não é nenhum desses: incluir "${esc(q)}"</button>`;
+    res.querySelectorAll('[data-esc]').forEach((b) => { b.onclick = () => { const x = todos[Number(b.dataset.esc)]; passoAvaliar(x.o === 's' ? { id: x.id, nome: x.nome, cidade: x.cidade } : x, x.o); }; });
+    $('#rcl-novo').onclick = () => passoAvaliar({ nome: q, cidade: cid, novo: true }, 'n');
   }
 
   // ── avaliar: 2) a nota ──
   function passoAvaliar(lugar, origem) {
     const novo = origem === 'n';
     $('#rcl-passo').innerHTML = `<div style="${CARD};border:2px solid ${VERDE2}">
-      <div style="display:flex;justify-content:space-between;align-items:center"><button id="rcl-volta" style="background:none;border:0;color:${VERDE2};font-weight:700;padding:0;cursor:pointer">⬅ Voltar</button><button id="rcl-fechar" style="background:none;border:0;font-size:1.2rem;cursor:pointer">✕</button></div>
+      <div style="display:flex;justify-content:space-between;align-items:center"><button id="rcl-volta" style="background:none;border:0;color:${VERDE2};font-weight:700;padding:0;cursor:pointer">⬅ Voltar</button><button id="rcl-fechar" style="background:none;border:0;color:#333;font-size:1.2rem;cursor:pointer">✕</button></div>
       <h3 style="margin:8px 0">${novo ? '➕ Lugar novo' : esc(lugar.nome)}</h3>
       ${novo ? `<label>Nome do lugar<input id="rcl-nn" value="${esc(lugar.nome || '')}" style="${CAMPO}"></label>
         <label>Cidade<input id="rcl-nc" value="${esc(lugar.cidade || '')}" style="${CAMPO}"></label>
@@ -228,7 +230,7 @@ export async function renderReclame(container, slug) {
       <div id="rcl-esp">${ESPERAS.map((o) => `<button type="button" data-esp="${o[0]}" class="rcl-chip">${o[1]}</button>`).join('')}</div>
       <p style="margin:10px 0 4px"><b>Tinha / aconteceu</b> <small style="color:#666">(toque pra marcar)</small></p>
       <div id="rcl-it">${ITENS.map((o) => `<button type="button" data-it="${o[0]}" class="rcl-chip">${o[1]} ${o[2]}</button>`).join('')}</div>
-      <label style="display:block;margin-top:12px">Conte o que aconteceu <small style="color:#666">(opcional · passa pela TRA antes de aparecer)</small><textarea id="rcl-com" rows="4" maxlength="600" style="${CAMPO}"></textarea></label>
+      <label style="display:block;margin-top:12px">Conte o que aconteceu <small style="color:#666">(opcional · seja respeitoso: ofensa é tirada do site)</small><textarea id="rcl-com" rows="4" maxlength="600" style="${CAMPO}"></textarea></label>
       <label>Seu nome *<input id="rcl-nome" maxlength="60" style="${CAMPO}" placeholder="Aparece só o primeiro nome e a inicial"></label>
       <label>Seu WhatsApp <small style="color:#666">(opcional · só a TRA vê)</small><input id="rcl-wa" inputmode="tel" maxlength="20" style="${CAMPO}"></label>
       <p id="rcl-erro" style="color:#b3261e;font-weight:700"></p>
@@ -257,9 +259,8 @@ export async function renderReclame(container, slug) {
       if (novo && (!lugarEnv.nome || !lugarEnv.cidade)) { erro.textContent = 'Coloque o nome do lugar e a cidade.'; return; }
       const b = $('#rcl-env'); b.disabled = true; b.textContent = 'Enviando…'; erro.textContent = '';
       try {
-        const temCom = !!$('#rcl-com').value.trim();
-        const r = await api({ acao: 'avaliar', lugar: lugarEnv, estrelas: sel.estrelas, operacao: sel.operacao, espera: sel.espera, itens: sel.itens, comentario: $('#rcl-com').value.trim(), nome, whatsapp: $('#rcl-wa').value.trim() });
-        passoBusca('✅ Avaliação publicada! ' + (temCom ? 'O comentário aparece depois que a TRA conferir. ' : '') + (r.lugarNovo ? 'O lugar entra no mapa da TRA depois da conferência.' : 'Valeu, motorista!'));
+                const r = await api({ acao: 'avaliar', lugar: lugarEnv, estrelas: sel.estrelas, operacao: sel.operacao, espera: sel.espera, itens: sel.itens, comentario: $('#rcl-com').value.trim(), nome, whatsapp: $('#rcl-wa').value.trim() });
+        passoBusca('✅ Avaliação publicada! ' + (r.lugarNovo ? 'O lugar já entrou no cadastro da TRA. ' : '') + 'Valeu, motorista, você ajuda quem vem depois!');
         try { D = await carregarDados(true); D.avaliacoes.forEach((a) => { const e = D.empresas.find((x) => x.avs.includes(a)); a._slug = e ? e.slug : ''; }); } catch (e) {}
         rota();
       } catch (e) { erro.textContent = e.message; b.disabled = false; b.textContent = '📢 Enviar avaliação'; }

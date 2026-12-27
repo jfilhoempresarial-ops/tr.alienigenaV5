@@ -34,8 +34,8 @@ const CSS = `
 .cb-lin{display:flex;justify-content:space-between;gap:8px;border-bottom:1px dashed #e1e6e1;padding:6px 2px;font-size:.92rem}
 .cb-video{width:100%;max-width:420px;border-radius:12px;background:#000;display:block;margin:8px auto}
 .cb-cats{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:6px}
-.cb-catb{border:1.5px solid #dfe6df;border-radius:12px;padding:12px 10px;background:#fff;text-align:left;cursor:pointer;font:inherit}
-.cb-catb b{display:block;font-size:.95rem;margin:4px 0 2px}.cb-catb .ic{font-size:1.5rem;color:#1c6e3a}
+.cb-catb{border:1.5px solid #dfe6df;border-radius:12px;padding:12px 10px;background:#fff;color:#14381f;text-align:left;cursor:pointer;font:inherit}
+.cb-catb b{display:block;font-size:.95rem;margin:4px 0 2px;color:#14381f}.cb-prev{display:block;font-size:.72rem;color:#6b7a70;margin-top:3px}.cb-catb .ic{font-size:1.5rem;color:#1c6e3a}
 .cb-off{display:inline-block;background:#1c6e3a;color:#fff;border-radius:999px;padding:2px 9px;font-size:.8rem;font-weight:800}.cb-breve{display:inline-block;background:#eef1ee;color:#55615a;border-radius:999px;padding:2px 9px;font-size:.8rem;font-weight:700}
 .cb-parc{border:1px solid #e1e6e1;border-radius:12px;padding:12px;margin-top:8px}.cb-parc a{color:#1c6e3a;font-weight:700;text-decoration:none;margin-right:12px}
 .cb-pix{text-align:center}.cb-pix img{width:230px;height:230px}.cb-pix textarea{width:100%;box-sizing:border-box;font-size:.75rem;min-height:70px}
@@ -69,14 +69,16 @@ function inicio(e) {
 }
 function carregarParc() { if (st.parceiros) return; api('beneficios').then((j) => { st.parceiros = j.parceiros || []; st.cats = j.categorias || null; const p = document.getElementById('cb-parc'); if (p) { p.innerHTML = gradeCats(); ligarCats(p); } }).catch(() => { st.parceiros = []; const p = document.getElementById('cb-parc'); if (p) { p.innerHTML = gradeCats(); ligarCats(p); } }); }
 
-// ── 🗂️ categorias (27/12): o botão mostra "até X% OFF" (o maior desconto dos parceiros) ou "Em breve" ──
+// ── 🗂️ categorias (27/12): o botão mostra o NOME e "até X% OFF" (o maior desconto dos parceiros) ──
+// Categoria ainda sem parceiro: mostra o desconto PREVISTO (PREVISTO abaixo) com "em negociação". Quando fechar o parceiro, vale o % dele.
+const PREVISTO = { clube: 50, farmacia: 15, supermercado: 5, autopecas: 10, borracharia: 10, odonto: 20, medica: 15, bar: 10 };
 const CATS = [['loja', '🛍️', 'Loja do Alienígena'], ['clube', '🏊', 'Clubes e piscinas'], ['farmacia', '💊', 'Farmácias'], ['supermercado', '🛒', 'Supermercados'], ['autopecas', '🔩', 'Autopeças'], ['borracharia', '🛞', 'Borracharias'],
   ['odonto', '🦷', 'Clínicas odontológicas'], ['medica', '🩺', 'Clínicas médicas'], ['bar', '🍺', 'Bares e botecos'], ['servicos', '🚛', 'Serviços da TRA'], ['outros', '🤝', 'Outros parceiros']];
 const LOJA_TRA = { nome: 'Loja do Alienígena', cidade: 'Sobral', beneficio: '10% de desconto em toda compra + brinde no aniversário', pct: 10, endereco: 'BR-222, KM 222 · em frente ao Posto Trevo · Sobral-CE', mapa: 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent('Loja do Alienígena BR-222 Sobral'), whats: WHATS_TRA };
 function parcDaCat(k) { const L = (st.parceiros || []).filter((p) => (p.categoria || 'outros') === k); return k === 'loja' ? [LOJA_TRA].concat(L) : L; }
 function gradeCats() {
   return '<div class="cb-cats">' + CATS.map((c) => { const L = parcDaCat(c[0]), mx = Math.max(0, ...L.map((p) => Number(p.pct) || 0));
-    const tag = c[0] === 'servicos' ? '<span class="cb-off">preço de sócio</span>' : !L.length ? '<span class="cb-breve">🔜 Em breve</span>' : mx ? `<span class="cb-off">${L.length > 1 ? 'até ' : ''}${mx}% OFF</span>` : `<span class="cb-off">${L.length} parceiro${L.length > 1 ? 's' : ''}</span>`;
+    const tag = c[0] === 'servicos' ? '<span class="cb-off">preço de sócio</span>' : !L.length ? (PREVISTO[c[0]] ? `<span class="cb-off">até ${PREVISTO[c[0]]}% OFF</span><small class="cb-prev">🔜 em negociação</small>` : '<span class="cb-breve">🔜 Em breve</span>') : mx ? `<span class="cb-off">${L.length > 1 ? 'até ' : ''}${mx}% OFF</span>` : `<span class="cb-off">${L.length} parceiro${L.length > 1 ? 's' : ''}</span>`;
     if (c[0] === 'outros' && !L.length) return '';
     return `<button class="cb-catb" data-cat="${c[0]}"><span class="ic">${c[1]}</span><b>${esc(c[2])}</b>${tag}</button>`; }).join('') + '</div>';
 }
@@ -85,7 +87,7 @@ function categoria(e) {
   const c = CATS.find((x) => x[0] === st.cat) || CATS[0], L = parcDaCat(c[0]), logado = !!ls.get(LS_S);
   let corpo = '';
   if (c[0] === 'servicos') corpo = BEN_TRA.filter((b) => !/Loja do Alien/.test(b[1])).map((b) => `<div class="cb-ben"><span>${b[0]}</span><div><b>${esc(b[1])}</b>${esc(b[2])}</div></div>`).join('');
-  else if (!L.length) corpo = `<p style="color:#555">🔜 Em breve divulgaremos ${c[0] === 'bar' ? 'os bares e botecos parceiros' : 'as empresas parceiras'} desta categoria. Quer indicar uma? <a href="https://wa.me/${WHATS_TRA}?text=${encodeURIComponent('Olá! Quero indicar um parceiro pro Clube TRA (' + c[2] + ').')}" target="_blank" rel="noopener">Fale com a TRA</a>.</p>`;
+  else if (!L.length) corpo = `<p style="color:#555">${PREVISTO[c[0]] ? `<span class="cb-off">até ${PREVISTO[c[0]]}% OFF</span> desconto previsto, em negociação com os parceiros. ` : ''}🔜 Em breve divulgaremos ${c[0] === 'bar' ? 'os bares e botecos parceiros' : 'as empresas parceiras'} desta categoria. Quer indicar uma? <a href="https://wa.me/${WHATS_TRA}?text=${encodeURIComponent('Olá! Quero indicar um parceiro pro Clube TRA (' + c[2] + ').')}" target="_blank" rel="noopener">Fale com a TRA</a>.</p>`;
   else corpo = L.map((p) => `<div class="cb-parc"><b style="font-size:1.05rem">${esc(p.nome)}</b>${p.cidade ? ' · ' + esc(p.cidade) : ''}<div style="margin:4px 0">${p.pct ? `<span class="cb-off">${p.pct}% OFF</span> ` : ''}${esc(p.beneficio)}</div>
       ${p.endereco ? `<div style="font-size:.9rem;color:#444">📍 ${esc(p.endereco)}</div>` : ''}<div style="margin-top:6px">${p.mapa ? `<a href="${esc(p.mapa)}" target="_blank" rel="noopener">🗺️ Ver no mapa</a>` : p.endereco ? `<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.nome + ' ' + p.endereco)}" target="_blank" rel="noopener">🗺️ Ver no mapa</a>` : ''}${p.whats ? `<a href="https://wa.me/${String(p.whats).length <= 11 ? '55' : ''}${esc(p.whats)}" target="_blank" rel="noopener">💬 WhatsApp</a>` : ''}</div></div>`).join('');
   e.innerHTML = `<div class="cb-box"><h2>${c[1]} ${esc(c[2])}</h2>${corpo}

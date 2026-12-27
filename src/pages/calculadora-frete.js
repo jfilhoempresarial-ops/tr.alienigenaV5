@@ -59,7 +59,7 @@ export function renderCalculadoraFrete(app) {
     </div>
     <div id="cf-res"></div>
     <div class="cf-box"><b>Mais da TRA pro motorista</b><div class="cf-mais" style="margin-top:8px">
-      <a class="cf-btn sec" href="/simulado">📝 Simulado de Trânsito · R$ 4,99</a><a class="cf-btn sec" href="/curriculo">📄 Currículo pronto</a><a class="cf-btn sec" href="/fretes">🚚 Fretes</a><a class="cf-btn sec" href="/vagas">💼 Vagas</a>
+      <a class="cf-btn sec" href="/simulado">📝 Prova Simulado Detran · R$ 4,99</a><a class="cf-btn sec" href="/curriculo">📄 Currículo pronto</a><a class="cf-btn sec" href="/fretes">🚚 Fretes</a><a class="cf-btn sec" href="/vagas">💼 Vagas</a>
     </div></div></div>`;
   app.querySelector('#cf-calc').onclick = () => calcular(app);
   if (salvo.km && salvo.frete) calcular(app, true);

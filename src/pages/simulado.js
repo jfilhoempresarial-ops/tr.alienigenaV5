@@ -23,7 +23,7 @@ const CSS = `
 .sm-prog{font-size:.85rem;color:#555;margin-bottom:6px;display:flex;justify-content:space-between}
 .sm-barra{height:6px;background:#e9efe9;border-radius:9px;overflow:hidden;margin-bottom:12px}.sm-barra i{display:block;height:100%;background:var(--cor-primaria,#1c6e3a)}
 .sm-q{font-size:1.1rem;font-weight:700;margin:0 0 12px;line-height:1.35}
-.sm-op{display:block;width:100%;text-align:left;border:2px solid #dfe6df;background:#f7f9f7;border-radius:12px;padding:13px;margin:8px 0;font:inherit;font-size:1rem;cursor:pointer}
+.sm-op{display:block;width:100%;text-align:left;border:2px solid #dfe6df;background:#f7f9f7;color:#1a1a1a;border-radius:12px;padding:13px;margin:8px 0;font:inherit;font-size:1rem;cursor:pointer}
 .sm-op.certa{border-color:#17803a;background:#e6f6ea}.sm-op.errada{border-color:#c0262d;background:#fdecec}
 .sm-op:disabled{cursor:default;color:#1a1a1a}
 .sm-exp{background:#f1f6f1;border-left:4px solid var(--cor-primaria,#1c6e3a);border-radius:8px;padding:10px 12px;margin-top:10px;font-size:.95rem}
@@ -38,10 +38,12 @@ const CSS = `
 
 export function renderSimulado(app) {
   clearInterval(st.timer);
+  document.title = 'Prova Simulado Detran do Caminhoneiro · questões comentadas · TRA';
   app.innerHTML = `<style>${CSS}</style><div class="sm-pag">
-    <div class="sm-topo"><h1>📝 Simulado de Trânsito do Caminhoneiro</h1>
+    <div class="sm-topo"><h1>📝 Prova Simulado Detran do Caminhoneiro</h1>
       <p>30 questões com a explicação de cada resposta: Lei do Motorista (descanso), pontos na CNH, Lei Seca, placas, velocidade, direção defensiva na serra e primeiros socorros.</p>
-      <span class="sm-preco">${PRECO} · com PDF do gabarito</span></div>
+      <span class="sm-preco">${PRECO} · com PDF do gabarito</span>
+      <small style="display:block;margin-top:10px;opacity:.85">Questões no estilo da prova teórica do Detran. A TRA não é o Detran: é um treino pra você chegar preparado.</small></div>
     <div id="sm-corpo"></div></div>`;
   const id = lsLer();
   if (id) { liberar(id, true); return; }
