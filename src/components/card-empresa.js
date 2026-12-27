@@ -233,8 +233,11 @@ export function renderCardRanking(empresa, posicao) {
 
 /** Card compacto pra listar uma avaliação recente (nota + comentário + quem avaliou). */
 export function renderCardAvaliacao(avaliacao) {
+  // 📢 27/12: avaliação do Reclame Aqui Motorista (local de carga/descarga) também aparece aqui, com selo
+  const rcl = avaliacao.tipo === 'reclame';
   return `
-    <div class="mini-card">
+    <${rcl ? 'a href="/reclame-aqui-motorista" style="text-decoration:none;color:inherit;display:block"' : 'div'} class="mini-card">
+      ${rcl ? '<span style="display:inline-block;background:#b3261e;color:#fff;border-radius:6px;padding:1px 7px;font-size:.72em;font-weight:800;margin-bottom:4px">📢 RECLAME AQUI MOTORISTA</span>' : ''}
       <p class="mini-card__titulo">${avaliacao.empresaNome || 'Empresa'}</p>
       <p class="mini-card__avaliacao">
         ${renderEstrelas(avaliacao.nota)} ${formatarNota(avaliacao.nota)}
@@ -244,7 +247,8 @@ export function renderCardAvaliacao(avaliacao) {
           ? `<p style="font-style:italic;color:#555;margin:6px 0;font-size:0.9em;">“${avaliacao.comentario}”</p>`
           : ''
       }
-      <p class="mini-card__sub">— ${avaliacao.nomeAvaliador || 'Motorista'}</p>
-    </div>
+      ${rcl ? `<p style="margin:4px 0;font-size:.85em;color:#444">${[avaliacao.espera ? '⏱️ esperou ' + ({ '2h': 'até 2 horas', meio: 'meio dia', '1d': '1 dia', '2d': '2 dias ou mais' }[avaliacao.espera] || '') : '', avaliacao.itens && !avaliacao.itens.banheiro ? '🚻 sem banheiro' : '', avaliacao.itens && !avaliacao.itens.agua ? '💧 sem água' : ''].filter(Boolean).join(' · ')}</p>` : ''}
+      <p class="mini-card__sub">— ${avaliacao.nomeAvaliador || 'Motorista'}${rcl && avaliacao.empresaCidade ? ' · ' + avaliacao.empresaCidade : ''}</p>
+    </${rcl ? 'a' : 'div'}>
   `;
 }
