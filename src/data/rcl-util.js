@@ -1,0 +1,59 @@
+// 📢 Reclame Aqui Motorista · contas que valem no site (navegador) e na página pronta pro Google (/api/rcl-pagina)
+export const RCL_BASE = '/reclame-aqui-motorista';
+export const ESPERAS = [['2h', 'Até 2 horas'], ['meio', 'Meio dia'], ['1d', '1 dia'], ['2d', '2 dias ou mais']];
+export const ITENS = [
+  ['banheiro', '🚻', 'Tem banheiro'], ['agua', '💧', 'Tem água'], ['dormir', '🛏️', 'Dá pra dormir com segurança'],
+  ['acompanhante', '👩', 'Pode ficar com acompanhante'], ['taxa', '💸', 'Cobra descarga/chapa'],
+];
+export const TIPOS = [
+  ['descarga', '🏭 Local de carga e descarga'], ['posto', '⛽ Posto/Conveniência'], ['restaurante', '🍽️ Restaurante/Hospedagem'],
+  ['mecanico', '🔧 Mecânico'], ['borracharia', '🛞 Borracharia'], ['outro', '📍 Outro'],
+];
+export const norm = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+export const slugDe = (nome, cidade) => (norm(nome) + (cidade ? ' ' + norm(cidade) : '')).replace(/ /g, '-').slice(0, 90) || 'lugar';
+export const esc = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+export const estrelasDe = (a) => Number(a.estrelas) || (Number(a.nota) || 0) / 2;
+export const estrelasTxt = (n) => '★'.repeat(Math.round(n)) + '☆'.repeat(5 - Math.round(n));
+const ms = (v) => (v && typeof v.toMillis === 'function' ? v.toMillis() : v && v.seconds ? v.seconds * 1000 : Date.parse(v) || 0);
+
+// 🏅 reputação (só com 5 avaliações ou mais): a nota, com desconto se a espera costuma ser longa e bônus se a empresa responde
+export const REPUTACOES = [
+  [4.3, 'otima', '🏆 Ótima', '#1f7a3a'], [3.6, 'boa', '👍 Boa', '#4c9a2a'], [2.8, 'regular', '😐 Regular', '#c27c0e'],
+  [2.0, 'ruim', '😡 Ruim', '#d9480f'], [0, 'nao', '⛔ Não recomendada', '#b3261e'],
+];
+export function reputacao(e) {
+  if (!e || e.n < 5) return { k: 'novo', nome: '🆕 Sem índice ainda', cor: '#6b7280', falta: 5 - (e ? e.n : 0) };
+  let s = e.media - (e.pctEsperaLonga >= 50 ? 0.3 : 0) + (e.pctRespondidas >= 50 ? 0.2 : 0);
+  const r = REPUTACOES.find((x) => s >= x[0]) || REPUTACOES[REPUTACOES.length - 1];
+  return { k: r[1], nome: r[2], cor: r[3], indice: Math.max(0, Math.min(10, s * 2)) };
+}
+
+// junta as avaliações por lugar (nome + cidade)
+export function agrupar(avaliacoes) {
+  const mapa = new Map();
+  avaliacoes.forEach((a) => {
+    const slug = slugDe(a.empresaNome, a.empresaCidade);
+    if (!mapa.has(slug)) mapa.set(slug, { slug, nome: a.empresaNome || 'Lugar', cidade: a.empresaCidade || '', cat: (a.empresaCategorias || [])[0] || '', empresaId: '', avs: [] });
+    const e = mapa.get(slug); e.avs.push(a); if (a.empresaId) e.empresaId = a.empresaId;
+  });
+  return [...mapa.values()].map((e) => {
+    e.avs.sort((x, y) => ms(y.criadoEm) - ms(x.criadoEm));
+    e.n = e.avs.length;
+    e.media = e.avs.reduce((t, a) => t + estrelasDe(a), 0) / e.n;
+    e.ruins = e.avs.filter((a) => estrelasDe(a) <= 2).length;
+    const esp = {}; e.avs.forEach((a) => { if (a.espera) esp[a.espera] = (esp[a.espera] || 0) + 1; });
+    const top = Object.keys(esp).sort((x, y) => esp[y] - esp[x])[0];
+    e.esperaComum = top ? (ESPERAS.find((x) => x[0] === top) || [])[1] : '';
+    const comEsp = Object.values(esp).reduce((t, v) => t + v, 0);
+    e.pctEsperaLonga = comEsp ? Math.round(((esp['1d'] || 0) + (esp['2d'] || 0)) * 100 / comEsp) : 0;
+    e.pctItens = {}; ITENS.forEach(([k]) => { e.pctItens[k] = Math.round(e.avs.filter((a) => a.itens && a.itens[k]).length * 100 / e.n); });
+    e.respondidas = e.avs.filter((a) => a.resposta && a.resposta.texto).length;
+    e.pctRespondidas = Math.round(e.respondidas * 100 / e.n);
+    e.ultima = ms(e.avs[0] && e.avs[0].criadoEm);
+    e.rep = reputacao(e);
+    return e;
+  });
+}
+export const urlEmpresa = (e) => RCL_BASE + '/' + e.slug;
+export const tipoNome = (k) => ((TIPOS.find((t) => t[0] === k) || [])[1] || '').replace(/^\S+\s/, '');
+export const dataBr = (v) => { const t = ms(v); return t ? new Date(t).toLocaleDateString('pt-BR') : ''; };
