@@ -1,5 +1,20 @@
 {
   "rewrites": [
-    { "source": "/((?!api/)(?!.*\\..*).*)", "destination": "/index.html" }
+    {
+      "source": "/reclame-aqui-motorista",
+      "destination": "/api/rcl-pagina"
+    },
+    {
+      "source": "/reclame-aqui-motorista/:slug",
+      "destination": "/api/rcl-pagina?slug=:slug"
+    },
+    {
+      "source": "/sitemap-reclame.xml",
+      "destination": "/api/rcl-pagina?sitemap=1"
+    },
+    {
+      "source": "/((?!api/)(?!.*\\..*).*)",
+      "destination": "/index.html"
+    }
   ]
 }
