@@ -31,6 +31,7 @@ import { renderSimulado } from './pages/simulado.js';
 import { renderAet } from './pages/aet.js';
 import { renderClube } from './pages/clube.js';
 import { renderReclame } from './pages/reclame.js';
+import { renderPsicotecnico } from './pages/psicotecnico.js';
 import { renderTickerCotacoes } from './components/ticker-cotacoes.js';
 import { iniciarAnalytics, registrarPagina } from './services/analytics.js';
 import { iniciarIcones } from './components/icones.js';
@@ -65,6 +66,7 @@ const ROTAS_FIXAS = {
   simulado: renderSimulado, // 📝 simulado de trânsito do caminhoneiro (R$ 4,99 no Pix)
   aet: renderAet, // 🚛 peça sua AET do Detran-CE (R$ 49,90 no Pix)
   clube: renderClube, // 💳 Clube TRA (sócio, carteirinha com QR e parceiro)
+  psicotecnico: renderPsicotecnico, // 🧠 treino psicotécnico (joguinho, 3 grátis, depois R$ 2,99 por 30 dias)
   descarga: renderReclame, // atalho usado nas mensagens (📢 Reclame Aqui Motorista)
 };
 
