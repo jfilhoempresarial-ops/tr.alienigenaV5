@@ -28,6 +28,8 @@ import { renderStatus } from './pages/status.js';
 import { renderCurriculo } from './pages/curriculo.js';
 import { renderCalculadoraFrete } from './pages/calculadora-frete.js';
 import { renderSimulado } from './pages/simulado.js';
+import { renderAet } from './pages/aet.js';
+import { renderClube } from './pages/clube.js';
 import { renderTickerCotacoes } from './components/ticker-cotacoes.js';
 import { iniciarAnalytics, registrarPagina } from './services/analytics.js';
 
@@ -57,6 +59,8 @@ const ROTAS_FIXAS = {
   curriculo: renderCurriculo, // 📄 currículo de motorista pronto (R$ 9,90 no Pix)
   'calculadora-frete': renderCalculadoraFrete, // 🧮 calculadora de frete (grátis)
   simulado: renderSimulado, // 📝 simulado de trânsito do caminhoneiro (R$ 4,99 no Pix)
+  aet: renderAet, // 🚛 peça sua AET do Detran-CE (R$ 49,90 no Pix)
+  clube: renderClube, // 💳 Clube TRA (sócio, carteirinha com QR e parceiro)
 };
 
 function router() {
