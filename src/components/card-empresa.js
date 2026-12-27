@@ -247,7 +247,7 @@ export function renderCardAvaliacao(avaliacao) {
           ? `<p style="font-style:italic;color:#555;margin:6px 0;font-size:0.9em;">“${avaliacao.comentario}”</p>`
           : ''
       }
-      ${rcl ? `<p style="margin:4px 0;font-size:.85em;color:#444">${[avaliacao.espera ? '⏱️ esperou ' + ({ '2h': 'até 2 horas', meio: 'meio dia', '1d': '1 dia', '2d': '2 dias ou mais' }[avaliacao.espera] || '') : '', avaliacao.itens && !avaliacao.itens.banheiro ? '🚻 sem banheiro' : '', avaliacao.itens && !avaliacao.itens.agua ? '💧 sem água' : ''].filter(Boolean).join(' · ')}</p>` : ''}
+      ${rcl ? `<p style="margin:4px 0;font-size:.85em;color:#444">${[avaliacao.espera ? '⏱️ esperou ' + ({ '2h': 'até 2 horas', meio: 'meio dia', '1d': '1 dia', '2d': '2 dias ou mais' }[avaliacao.espera] || '') : '', avaliacao.itens && avaliacao.itens.banheiro === false ? '🚻 sem banheiro' : '', avaliacao.itens && avaliacao.itens.agua === false ? '💧 sem água' : '', avaliacao.indica === true ? '👍 indica' : avaliacao.indica === false ? '👎 não indica' : ''].filter(Boolean).join(' · ')}</p>` : ''}
       <p class="mini-card__sub">— ${avaliacao.nomeAvaliador || 'Motorista'}${rcl && avaliacao.empresaCidade ? ' · ' + avaliacao.empresaCidade : ''}</p>
     </${rcl ? 'a' : 'div'}>
   `;
