@@ -13,6 +13,8 @@ const LINKS_MENU = [
   { href: '/credito-tra', label: 'Crédito TRA' },
   { href: '/ranking', label: 'Ranking das Empresas' },
   { href: '/curriculo', label: 'Currículo Pronto' },
+  { href: '/calculadora-frete', label: 'Calculadora de Frete' },
+  { href: '/simulado', label: 'Simulado de Trânsito' },
   // Itens que aparecem só no menu lateral (não entram na barra horizontal do desktop).
   { href: '#', label: 'Toxicológico', apenasMenuLateral: true },
   { href: 'https://lojadoalienigena.com.br', label: 'Loja do Motorista', apenasMenuLateral: true, externo: true },
