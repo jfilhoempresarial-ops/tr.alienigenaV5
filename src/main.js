@@ -26,6 +26,8 @@ import { renderCreditoTRA } from './pages/credito-tra.js';
 import { renderRankingEmpresas } from './pages/ranking-empresas.js';
 import { renderStatus } from './pages/status.js';
 import { renderCurriculo } from './pages/curriculo.js';
+import { renderCalculadoraFrete } from './pages/calculadora-frete.js';
+import { renderSimulado } from './pages/simulado.js';
 import { renderTickerCotacoes } from './components/ticker-cotacoes.js';
 import { iniciarAnalytics, registrarPagina } from './services/analytics.js';
 
@@ -53,6 +55,8 @@ const ROTAS_FIXAS = {
   mapa: renderMapa,
   status: renderStatus, // painel dos robôs e do site (não aparece no menu)
   curriculo: renderCurriculo, // 📄 currículo de motorista pronto (R$ 9,90 no Pix)
+  'calculadora-frete': renderCalculadoraFrete, // 🧮 calculadora de frete (grátis)
+  simulado: renderSimulado, // 📝 simulado de trânsito do caminhoneiro (R$ 4,99 no Pix)
 };
 
 function router() {
