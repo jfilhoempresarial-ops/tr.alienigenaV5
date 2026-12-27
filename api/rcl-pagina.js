@@ -5,7 +5,7 @@
 // · /reclame-aqui-motorista/<empresa> .. página da empresa
 // · /sitemap-reclame.xml ............... mapa com todas as empresas avaliadas (cadastrar no Google Search Console)
 // Lê as avaliações direto do Firestore (mesma leitura pública do site). Sem chave nova: usa VITE_FIREBASE_PROJECT_ID e VITE_FIREBASE_API_KEY da Vercel.
-import { agrupar, esc, estrelasTxt, estrelasDe, urlEmpresa, tipoNome, ESPERAS, ITENS, RCL_BASE } from '../src/data/rcl-util.js';
+import { agrupar, esc, estrelasTxt, estrelasDe, urlEmpresa, tipoNome, ESPERAS, itensTexto, RCL_BASE } from '../src/data/rcl-util.js';
 
 const SITE = 'https://www.tralienigena.com.br';
 function fsDe(v) {
@@ -33,9 +33,9 @@ async function lerAvaliacoes() {
 const n1 = (v) => v.toFixed(1).replace('.', ',');
 
 function htmlAvaliacao(a) {
-  const espera = (ESPERAS.find((x) => x[0] === a.espera) || [])[1], it = a.itens || {};
-  return `<article><p>${estrelasTxt(estrelasDe(a))} · ${esc(a.nomeAvaliador || 'Motorista')}${espera ? ' · esperou ' + esc(espera.toLowerCase()) : ''}</p>` +
-    `${ITENS.filter((x) => it[x[0]]).length ? '<p>' + ITENS.filter((x) => it[x[0]]).map((x) => esc(x[2])).join(' · ') + '</p>' : ''}` +
+  const espera = (ESPERAS.find((x) => x[0] === a.espera) || [])[1], it = itensTexto(a.itens).map((t) => t.replace(/^\S+\s/, ''));
+  return `<article><p>${estrelasTxt(estrelasDe(a))} · ${esc(a.nomeAvaliador || 'Motorista')}${espera ? ' · esperou ' + esc(espera.toLowerCase()) : ''}${a.indica === true ? ' · indica o lugar' : a.indica === false ? ' · não indica o lugar' : ''}</p>` +
+    `${it.length ? '<p>' + it.map(esc).join(' · ') + '</p>' : ''}` +
     `${a.comentario ? '<p>“' + esc(a.comentario) + '”</p>' : ''}${a.resposta && a.resposta.texto ? '<p><b>Resposta da empresa:</b> ' + esc(a.resposta.texto) + '</p>' : ''}</article>`;
 }
 
@@ -52,7 +52,7 @@ function montar(empresas, slug) {
         reviewRating: { '@type': 'Rating', ratingValue: Math.round(estrelasDe(a)), bestRating: 5, worstRating: 1 }, reviewBody: a.comentario || undefined })) };
     const corpo = `<section><p><a href="${RCL_BASE}">Reclame Aqui Motorista</a></p><h1>${esc(e.nome)}${e.cidade ? ' · ' + esc(e.cidade) : ''}</h1>` +
       `<p>${e.cat ? esc(tipoNome(e.cat) || e.cat) + ' · ' : ''}Nota ${n1(e.media)} de 5 · ${e.n} avaliações · Reputação: ${esc(e.rep.nome)}</p>` +
-      `<p>Espera mais comum: ${esc(e.esperaComum || 'sem dados')} · Banheiro: ${e.pctItens.banheiro}% · Água: ${e.pctItens.agua}% · Dormir com segurança: ${e.pctItens.dormir}% · Empresa respondeu ${e.respondidas} de ${e.n}</p>` +
+      `<p>Espera mais comum: ${esc(e.esperaComum || 'sem dados')}${e.pctIndica != null ? ' · ' + e.pctIndica + '% indicam' : ''}${['banheiro', 'agua', 'dormir'].map((k) => e.pctItens[k] == null ? '' : ' · ' + ({ banheiro: 'Banheiro', agua: 'Água', dormir: 'Dormir com segurança' })[k] + ': ' + e.pctItens[k] + '% sim').join('')} · Empresa respondeu ${e.respondidas} de ${e.n}</p>` +
       e.avs.slice(0, 30).map(htmlAvaliacao).join('') + '</section>';
     return { titulo, desc, url: SITE + urlEmpresa(e), dados, corpo };
   }
