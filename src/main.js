@@ -32,6 +32,7 @@ import { renderAet } from './pages/aet.js';
 import { renderClube } from './pages/clube.js';
 import { renderTickerCotacoes } from './components/ticker-cotacoes.js';
 import { iniciarAnalytics, registrarPagina } from './services/analytics.js';
+import { iniciarIcones } from './components/icones.js';
 
 const app = document.getElementById('app');
 
@@ -106,6 +107,7 @@ document.addEventListener('click', (e) => {
 window.addEventListener('popstate', router);
 
 iniciarAnalytics();
+iniciarIcones(); // ícones profissionais no lugar dos emojis (src/components/icones.js)
 renderNavbar();
 renderFooter();
 renderWhatsappFloat();
