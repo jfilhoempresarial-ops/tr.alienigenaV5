@@ -6,7 +6,7 @@ const WHATS_TRA = '5588981363953';
 const LS_S = 'tra_clube_s', LS_P = 'tra_clube_p';
 const BEN_TRA = [['🛍️', 'Loja do Alienígena', '10% de desconto em toda compra + brinde no aniversário'], ['🚛', 'AET Detran-CE', 'R$ 39,90 em vez de R$ 49,90'],
   ['📄', 'Currículo turbinado', 'grátis pra sócio'], ['📝', 'Simulado e PDFs da TRA', 'liberados'], ['🎙️', 'A Voz do Motorista', 'seu recado no programa de rádio']];
-const st = { tela: 'inicio', parceiros: null, plano: 'clube-mensal', f: {}, pix: null, timer: null, eu: null, cod: null, codTimer: null, parc: null, val: null, rel: null, erro: '', ocupado: '', cam: null };
+const st = { tela: 'inicio', cat: '', pendV: null, cats: null, parceiros: null, plano: 'clube-mensal', f: {}, pix: null, timer: null, eu: null, cod: null, codTimer: null, parc: null, val: null, rel: null, erro: '', ocupado: '', cam: null };
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const ls = { get: (k) => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }, set: (k, v) => { try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); } catch (e) {} } };
 const brd = (d) => String(d || '').split('-').reverse().join('/');
@@ -33,6 +33,11 @@ const CSS = `
 .cb-barras{display:flex;align-items:flex-end;gap:2px;height:110px;margin:10px 0}.cb-barras i{flex:1;background:#1c6e3a;border-radius:3px 3px 0 0;min-height:2px}
 .cb-lin{display:flex;justify-content:space-between;gap:8px;border-bottom:1px dashed #e1e6e1;padding:6px 2px;font-size:.92rem}
 .cb-video{width:100%;max-width:420px;border-radius:12px;background:#000;display:block;margin:8px auto}
+.cb-cats{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:6px}
+.cb-catb{border:1.5px solid #dfe6df;border-radius:12px;padding:12px 10px;background:#fff;text-align:left;cursor:pointer;font:inherit}
+.cb-catb b{display:block;font-size:.95rem;margin:4px 0 2px}.cb-catb .ic{font-size:1.5rem;color:#1c6e3a}
+.cb-off{display:inline-block;background:#1c6e3a;color:#fff;border-radius:999px;padding:2px 9px;font-size:.8rem;font-weight:800}.cb-breve{display:inline-block;background:#eef1ee;color:#55615a;border-radius:999px;padding:2px 9px;font-size:.8rem;font-weight:700}
+.cb-parc{border:1px solid #e1e6e1;border-radius:12px;padding:12px;margin-top:8px}.cb-parc a{color:#1c6e3a;font-weight:700;text-decoration:none;margin-right:12px}
 .cb-pix{text-align:center}.cb-pix img{width:230px;height:230px}.cb-pix textarea{width:100%;box-sizing:border-box;font-size:.75rem;min-height:70px}
 `;
 
@@ -41,6 +46,9 @@ export function renderClube(app) {
   app.innerHTML = `<style>${CSS}</style><div class="cb-pag"><div id="cb"></div></div>`;
   const q = new URLSearchParams(location.search);
   if (q.get('cartao') && q.get('preapproval_id')) { voltaCartao(q.get('preapproval_id')); return; }
+  // 📷 o parceiro leu o QR da carteirinha com a câmera comum do celular: /clube?v=NUM.CODIGO
+  const v = String(q.get('v') || ''); if (/^\d{3,7}\.\d{6}$/.test(v)) { const p = v.split('.'); st.pendV = { num: p[0], cod: p[1] }; try { history.replaceState({}, '', '/clube'); } catch (e) {} }
+  if (st.pendV) { if (ls.get(LS_P)) { st.tela = 'parceiro'; pintar(); const P = st.pendV; st.pendV = null; validar(ls.get(LS_P), P.num, P.cod, 'validar'); return; } st.tela = 'parcEntrar'; st.erro = ''; pintar(); return; }
   st.tela = ls.get(LS_P) ? 'parceiro' : ls.get(LS_S) ? 'socio' : 'inicio';
   pintar();
 }
@@ -48,19 +56,47 @@ function pararTudo() { clearInterval(st.timer); clearInterval(st.codTimer); para
 const el = () => document.getElementById('cb');
 function ir(t) { pararTudo(); st.tela = t; st.erro = ''; pintar(); window.scrollTo(0, 0); }
 function erroH() { return st.erro ? `<div class="cb-erro">⚠️ ${esc(st.erro)}</div>` : ''; }
-function pintar() { const t = { inicio, assinar, pagar, entrar, socio, parcEntrar, parceiro }[st.tela] || inicio; t(el()); }
+function pintar() { const t = { inicio, assinar, pagar, entrar, socio, parcEntrar, parceiro, categoria }[st.tela] || inicio; t(el()); }
 
 // ── início ──
 function inicio(e) {
   e.innerHTML = `<div class="cb-topo"><h1>💳 Clube TRA</h1><p>Desconto e vantagem pro caminhoneiro e a família: na Loja do Alienígena, nos serviços da TRA e nos parceiros.</p>
     <span class="cb-preco">R$ 14,90/mês · ou R$ 39,90 o trimestre</span></div>
-    <div class="cb-box"><h2>🎁 Benefícios</h2>${BEN_TRA.map((b) => `<div class="cb-ben"><span>${b[0]}</span><div><b>${esc(b[1])}</b>${esc(b[2])}</div></div>`).join('')}
-      <div id="cb-parc">${st.parceiros ? listaParc() : '<p style="color:#666">⏳ Carregando os parceiros…</p>'}</div></div>
+    <div class="cb-box"><h2>🎁 Benefícios · toque na categoria</h2><div id="cb-parc">${st.parceiros ? gradeCats() : '<p style="color:#666">⏳ Carregando os parceiros…</p>'}</div></div>
     <div class="cb-box"><button class="cb-btn" id="a1">✅ Quero assinar</button><button class="cb-btn sec" id="a2">🔑 Já sou sócio · Entrar</button><button class="cb-btn sec" id="a3">🤝 Sou parceiro</button></div>`;
   e.querySelector('#a1').onclick = () => ir('assinar'); e.querySelector('#a2').onclick = () => ir('entrar'); e.querySelector('#a3').onclick = () => ir('parcEntrar');
-  if (!st.parceiros) api('beneficios').then((j) => { st.parceiros = j.parceiros || []; const p = document.getElementById('cb-parc'); if (p) p.innerHTML = listaParc(); }).catch(() => { st.parceiros = []; });
+  carregarParc(); ligarCats(e);
 }
-function listaParc() { return (st.parceiros || []).length ? `<div style="font-weight:800;margin-top:10px">🤝 Parceiros</div>` + st.parceiros.map((p) => `<div class="cb-ben"><span>⭐</span><div><b>${esc(p.nome)}${p.cidade ? ' · ' + esc(p.cidade) : ''}</b>${esc(p.beneficio)}</div></div>`).join('') : ''; }
+function carregarParc() { if (st.parceiros) return; api('beneficios').then((j) => { st.parceiros = j.parceiros || []; st.cats = j.categorias || null; const p = document.getElementById('cb-parc'); if (p) { p.innerHTML = gradeCats(); ligarCats(p); } }).catch(() => { st.parceiros = []; const p = document.getElementById('cb-parc'); if (p) { p.innerHTML = gradeCats(); ligarCats(p); } }); }
+
+// ── 🗂️ categorias (27/12): o botão mostra "até X% OFF" (o maior desconto dos parceiros) ou "Em breve" ──
+const CATS = [['loja', '🛍️', 'Loja do Alienígena'], ['clube', '🏊', 'Clubes e piscinas'], ['farmacia', '💊', 'Farmácias'], ['supermercado', '🛒', 'Supermercados'], ['autopecas', '🔩', 'Autopeças'], ['borracharia', '🛞', 'Borracharias'],
+  ['odonto', '🦷', 'Clínicas odontológicas'], ['medica', '🩺', 'Clínicas médicas'], ['bar', '🍺', 'Bares e botecos'], ['servicos', '🚛', 'Serviços da TRA'], ['outros', '🤝', 'Outros parceiros']];
+const LOJA_TRA = { nome: 'Loja do Alienígena', cidade: 'Sobral', beneficio: '10% de desconto em toda compra + brinde no aniversário', pct: 10, endereco: 'BR-222, KM 222 · em frente ao Posto Trevo · Sobral-CE', mapa: 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent('Loja do Alienígena BR-222 Sobral'), whats: WHATS_TRA };
+function parcDaCat(k) { const L = (st.parceiros || []).filter((p) => (p.categoria || 'outros') === k); return k === 'loja' ? [LOJA_TRA].concat(L) : L; }
+function gradeCats() {
+  return '<div class="cb-cats">' + CATS.map((c) => { const L = parcDaCat(c[0]), mx = Math.max(0, ...L.map((p) => Number(p.pct) || 0));
+    const tag = c[0] === 'servicos' ? '<span class="cb-off">preço de sócio</span>' : !L.length ? '<span class="cb-breve">🔜 Em breve</span>' : mx ? `<span class="cb-off">${L.length > 1 ? 'até ' : ''}${mx}% OFF</span>` : `<span class="cb-off">${L.length} parceiro${L.length > 1 ? 's' : ''}</span>`;
+    if (c[0] === 'outros' && !L.length) return '';
+    return `<button class="cb-catb" data-cat="${c[0]}"><span class="ic">${c[1]}</span><b>${esc(c[2])}</b>${tag}</button>`; }).join('') + '</div>';
+}
+function ligarCats(e) { e.querySelectorAll('[data-cat]').forEach((b) => { b.onclick = () => { st.cat = b.dataset.cat; st.voltar = st.tela; ir('categoria'); }; }); }
+function categoria(e) {
+  const c = CATS.find((x) => x[0] === st.cat) || CATS[0], L = parcDaCat(c[0]), logado = !!ls.get(LS_S);
+  let corpo = '';
+  if (c[0] === 'servicos') corpo = BEN_TRA.filter((b) => !/Loja do Alien/.test(b[1])).map((b) => `<div class="cb-ben"><span>${b[0]}</span><div><b>${esc(b[1])}</b>${esc(b[2])}</div></div>`).join('');
+  else if (!L.length) corpo = `<p style="color:#555">🔜 Em breve divulgaremos ${c[0] === 'bar' ? 'os bares e botecos parceiros' : 'as empresas parceiras'} desta categoria. Quer indicar uma? <a href="https://wa.me/${WHATS_TRA}?text=${encodeURIComponent('Olá! Quero indicar um parceiro pro Clube TRA (' + c[2] + ').')}" target="_blank" rel="noopener">Fale com a TRA</a>.</p>`;
+  else corpo = L.map((p) => `<div class="cb-parc"><b style="font-size:1.05rem">${esc(p.nome)}</b>${p.cidade ? ' · ' + esc(p.cidade) : ''}<div style="margin:4px 0">${p.pct ? `<span class="cb-off">${p.pct}% OFF</span> ` : ''}${esc(p.beneficio)}</div>
+      ${p.endereco ? `<div style="font-size:.9rem;color:#444">📍 ${esc(p.endereco)}</div>` : ''}<div style="margin-top:6px">${p.mapa ? `<a href="${esc(p.mapa)}" target="_blank" rel="noopener">🗺️ Ver no mapa</a>` : p.endereco ? `<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.nome + ' ' + p.endereco)}" target="_blank" rel="noopener">🗺️ Ver no mapa</a>` : ''}${p.whats ? `<a href="https://wa.me/${String(p.whats).length <= 11 ? '55' : ''}${esc(p.whats)}" target="_blank" rel="noopener">💬 WhatsApp</a>` : ''}</div></div>`).join('');
+  e.innerHTML = `<div class="cb-box"><h2>${c[1]} ${esc(c[2])}</h2>${corpo}
+    ${c[0] !== 'servicos' && L.length ? `<p style="font-size:.9rem;color:#444;margin-top:12px">Na hora de pagar, mostre a carteirinha do Clube TRA: o parceiro lê o QR Code com a câmera do celular e o desconto é confirmado na hora.</p>` : ''}
+    ${logado ? '<button class="cb-btn" id="cart">📱 Mostrar minha carteirinha (QR)</button>' : '<button class="cb-btn" id="ass">✅ Quero ser sócio</button><button class="cb-btn sec" id="ent">🔑 Já sou sócio · Entrar</button>'}
+    <button class="cb-btn sec" id="v">⬅ Voltar</button></div>`;
+  const b1 = e.querySelector('#cart'); if (b1) b1.onclick = () => ir('socio');
+  const b2 = e.querySelector('#ass'); if (b2) b2.onclick = () => ir('assinar');
+  const b3 = e.querySelector('#ent'); if (b3) b3.onclick = () => ir('entrar');
+  e.querySelector('#v').onclick = () => ir(st.voltar === 'socio' ? 'socio' : 'inicio');
+}
 
 // ── assinar ──
 const PLANOS = [['clube-mensal', '📅 Mensal no Pix', 'R$ 14,90 por mês · você renova no Pix'], ['clube-trimestral', '🗓️ Trimestral no Pix', 'R$ 39,90 a cada 3 meses (sai R$ 13,30 por mês)'], ['clube-cartao', '💳 Mensal no cartão', 'R$ 14,90 cobrado sozinho todo mês']];
@@ -135,12 +171,13 @@ function socio(e) {
       <div style="opacity:.9;font-size:.9rem">CPF final ${esc(S.cpfFim)} · ${S.ativo ? '✅ ativo até ' + brd(S.validoAte) : '❌ vencido em ' + brd(S.validoAte)}</div>
       ${S.ativo ? `<div class="qr" id="qr">⏳</div><div class="cod" id="cod">······</div><div style="font-size:.85rem;opacity:.9" id="resta">Mostre na portaria do parceiro · o código muda a cada 30 s</div>` : '<p>Renove pra usar os benefícios.</p>'}</div>
     <div class="cb-box"><h2>🔁 Renovar</h2>${S.cartao ? '<p>💳 Sua assinatura é no cartão: renova sozinha todo mês.</p>' : `<button class="cb-btn" data-ren="clube-mensal">Renovar 1 mês · R$ 14,90 no Pix</button><button class="cb-btn sec" data-ren="clube-trimestral">Renovar 3 meses · R$ 39,90 no Pix</button>`}${erroH()}</div>
-    <div class="cb-box"><h2>🎁 Seus benefícios</h2>${BEN_TRA.map((b) => `<div class="cb-ben"><span>${b[0]}</span><div><b>${esc(b[1])}</b>${esc(b[2])}</div></div>`).join('')}${(st.eu.parceiros || []).map((p) => `<div class="cb-ben"><span>⭐</span><div><b>${esc(p.nome)}${p.cidade ? ' · ' + esc(p.cidade) : ''}</b>${esc(p.beneficio)}</div></div>`).join('')}</div>
+    <div class="cb-box"><h2>🎁 Seus benefícios · toque na categoria</h2><div id="cb-parc">${st.parceiros ? gradeCats() : '<p style="color:#666">⏳ Carregando…</p>'}</div></div>
     <div class="cb-box"><h2>📍 Onde você usou</h2>${U.length ? U.map((u) => `<div class="cb-lin"><span>${esc(u.parceiro)}</span><span>${brd(u.d)} ${esc(u.h)}${u.acomp ? ' · +' + u.acomp : ''}</span></div>`).join('') : '<p style="color:#666">Ainda não usou. Mostre a carteirinha num parceiro!</p>'}
       <button class="cb-btn sec" id="sair">Sair</button></div>`;
   st.msg = '';
   e.querySelectorAll('[data-ren]').forEach((b) => { b.onclick = () => { st.plano = b.dataset.ren; comecarPagamento(null, tok); }; });
   e.querySelector('#sair').onclick = () => { ls.set(LS_S, ''); st.eu = null; ir('inicio'); };
+  carregarParc(); ligarCats(e);
   if (S.ativo) { atualizarCodigo(tok); clearInterval(st.codTimer); st.codTimer = setInterval(() => atualizarCodigo(tok), 1000); }
 }
 let ultCod = 0;
@@ -152,18 +189,18 @@ async function atualizarCodigo(tok) {
   try { const j = await api('codigo', { token: tok }); st.cod = { num: j.num, codigo: j.codigo, vence: Date.now() + j.resta * 1000 };
     const c = document.getElementById('cod'); if (c) c.textContent = j.codigo.slice(0, 3) + ' ' + j.codigo.slice(3);
     await carregarScript('https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js', 'qrcode');
-    const q = window.qrcode(0, 'M'); q.addData('TRA-CLUBE|' + j.num + '|' + j.codigo); q.make();
+    const q = window.qrcode(0, 'M'); q.addData('https://www.tralienigena.com.br/clube?v=' + j.num + '.' + j.codigo); // 📷 a câmera comum do celular abre o site direto na conferência q.make();
     const box = document.getElementById('qr'); if (box) box.innerHTML = q.createImgTag(6, 8);
   } catch (er) { const c = document.getElementById('cod'); if (c) c.textContent = '—'; }
 }
 
 // ── parceiro ──
 function parcEntrar(e) {
-  e.innerHTML = `<div class="cb-box"><h2>🤝 Entrar · parceiro</h2><label>Usuário</label><input id="us" autocapitalize="off"><label>Senha</label><input id="sn" type="password">
+  e.innerHTML = `<div class="cb-box"><h2>🤝 Entrar · parceiro</h2>${st.pendV ? '<div class="cb-ok">📷 QR Code lido! Entre com o usuário e a senha de parceiro pra confirmar o desconto (só na primeira vez neste celular).</div>' : ''}<label>Usuário</label><input id="us" autocapitalize="off"><label>Senha</label><input id="sn" type="password">
     <button class="cb-btn" id="ok">Entrar</button><button class="cb-btn sec" id="v">⬅ Voltar</button>${erroH()}
     <p style="font-size:.82rem;color:#666;margin-top:10px">Quer ser parceiro do Clube TRA? <a href="https://wa.me/${WHATS_TRA}?text=${encodeURIComponent('Olá! Quero ser parceiro do Clube TRA.')}" target="_blank" rel="noopener">Fale com a TRA</a>.</p></div>`;
   e.querySelector('#v').onclick = () => ir('inicio');
-  e.querySelector('#ok').onclick = async (ev) => { ev.target.disabled = true; try { const j = await api('parc_login', { usuario: e.querySelector('#us').value, senha: e.querySelector('#sn').value }); ls.set(LS_P, j.token); st.parc = j.parceiro; ir('parceiro'); } catch (er) { st.erro = er.message; pintar(); } };
+  e.querySelector('#ok').onclick = async (ev) => { ev.target.disabled = true; try { const j = await api('parc_login', { usuario: e.querySelector('#us').value, senha: e.querySelector('#sn').value }); ls.set(LS_P, j.token); st.parc = j.parceiro; ir('parceiro'); if (st.pendV) { const P = st.pendV; st.pendV = null; validar(j.token, P.num, P.cod, 'validar'); } } catch (er) { st.erro = er.message; pintar(); } };
 }
 function parceiro(e) {
   const tok = ls.get(LS_P); if (!tok) return ir('parcEntrar');
@@ -174,7 +211,7 @@ function parceiro(e) {
     <button class="cb-btn sec" id="conf">🔎 Conferir</button>${erroH()}
     ${V ? `<div class="${V.socio.ativo && !V.usouHoje ? 'cb-ok' : 'cb-erro'}" style="margin-top:12px">${V.socio.ativo ? (V.usouHoje ? '⚠️ Já usou o benefício aqui hoje' : '✅ SÓCIO ATIVO') : '❌ ASSINATURA VENCIDA'}<br><span style="font-size:1.15rem">${esc(V.socio.nome)}</span><br>
       <small>Sócio nº ${esc(V.socio.num)} · CPF final ${esc(V.socio.cpfFim)} · válido até ${brd(V.socio.validoAte)} · confira o documento com foto</small><br><small>🎁 ${esc(V.beneficio)}</small></div>
-      ${V.registrado ? `<div class="cb-ok">✔️ Uso registrado${V.acomp ? ' com ' + V.acomp + ' acompanhante(s)' : ''}.</div>` : V.socio.ativo && !V.usouHoje ? `${V.limite ? `<label>Quantos acompanhantes? (máx. ${V.limite})</label><input id="ac" type="number" min="0" max="${V.limite}" value="0">` : ''}<button class="cb-btn" id="usar">✔️ Confirmar o uso do benefício</button>` : ''}` : ''}</div>
+      ${V.registrado ? `<div class="cb-ok">✔️ Uso registrado${V.acomp ? ' com ' + V.acomp + ' acompanhante(s)' : ''}.</div>` : V.socio.ativo && !V.usouHoje ? `${V.limite ? `<label>Quantos acompanhantes? (máx. ${V.limite})</label><input id="ac" type="number" min="0" max="${V.limite}" value="0">` : ''}<button class="cb-btn" id="usar">✔️ Desconto dado · registrar</button>` : ''}` : ''}</div>
     <div class="cb-box"><h2>📊 Relatório</h2><div id="rel">${relH()}</div><button class="cb-btn sec" id="sair">Sair</button></div>`;
   const N = e.querySelector('#num'), C = e.querySelector('#cod'); if (V && V._num) { N.value = V._num; C.value = V._cod; }
   e.querySelector('#ler').onclick = () => lerQr(tok);
@@ -201,7 +238,7 @@ async function lerQr(tok) {
     const v = document.getElementById('vid'), s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } }); st.cam = s; v.srcObject = s; v.style.display = 'block'; await v.play();
     const c = document.createElement('canvas'), x = c.getContext('2d');
     const passo = () => { if (!st.cam) return; if (v.videoWidth) { c.width = v.videoWidth; c.height = v.videoHeight; x.drawImage(v, 0, 0); const d = x.getImageData(0, 0, c.width, c.height), r = window.jsQR(d.data, d.width, d.height);
-      if (r && /^TRA-CLUBE\|\d+\|\d{6}$/.test(r.data)) { const p = r.data.split('|'); validar(tok, p[1], p[2], 'validar'); return; } } requestAnimationFrame(passo); };
+      const m = r && (String(r.data).match(/[?&]v=(\d+)\.(\d{6})/) || String(r.data).match(/^TRA-CLUBE\|(\d+)\|(\d{6})$/)); if (m) { validar(tok, m[1], m[2], 'validar'); return; } } requestAnimationFrame(passo); };
     passo();
   } catch (er) { st.erro = 'Não consegui abrir a câmera. Digite o número e o código que aparecem na carteirinha.'; pararCamera(); pintar(); }
 }

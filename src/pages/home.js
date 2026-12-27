@@ -398,6 +398,7 @@ export function renderHome(container) {
         <div class="home-secao__header">
           <h2 class="home-secao__titulo">🆕 Novas empresas cadastradas</h2>
         </div>
+        <p id="resumo-novas-empresas" style="margin:-4px 0 10px;color:#3d5a45;font-size:.95em;line-height:1.4"></p>
         <div class="home-secao__lista" id="lista-novas-empresas">
           <p class="home-secao__vazio">Carregando...</p>
         </div>
@@ -829,6 +830,36 @@ function renderCardNovaEmpresa(empresa, data) {
   `;
 }
 
+// Esteira: rola sozinho devagar; tocou, pausa; soltou, volta a rodar. A lista vem duplicada,
+// então ao passar da metade volta pro começo sem salto.
+function esteiraAutomatica(trilho) {
+  const VELOCIDADE_PX = 0.6;
+  let pausado = false;
+  let timeout = null;
+  let acumulado = 0;
+  trilho.style.scrollSnapType = 'none'; // o encaixe dos cards brigaria com a rolagem automática
+  const pausar = () => { pausado = true; if (timeout) clearTimeout(timeout); };
+  const retomar = (ms = 1500) => { if (timeout) clearTimeout(timeout); timeout = setTimeout(() => { pausado = false; }, ms); };
+  function passo() {
+    if (!trilho.isConnected) return; // saiu da home: para
+    if (!pausado && !document.hidden) {
+      acumulado += VELOCIDADE_PX; // soma até dar 1 px inteiro (alguns celulares arredondam o scroll)
+      if (acumulado >= 1) { const px = Math.floor(acumulado); acumulado -= px; trilho.scrollLeft += px; }
+      const metade = trilho.scrollWidth / 2;
+      if (trilho.scrollLeft >= metade) trilho.scrollLeft -= metade;
+    }
+    requestAnimationFrame(passo);
+  }
+  trilho.addEventListener('pointerdown', pausar);
+  trilho.addEventListener('pointerup', () => retomar());
+  trilho.addEventListener('pointercancel', () => retomar());
+  trilho.addEventListener('mouseenter', pausar);
+  trilho.addEventListener('mouseleave', () => retomar(300));
+  trilho.addEventListener('touchstart', pausar, { passive: true });
+  trilho.addEventListener('touchend', () => retomar(), { passive: true });
+  requestAnimationFrame(passo);
+}
+
 async function carregarNovasEmpresasEContagem(container) {
   const alvoNovas = container.querySelector('#lista-novas-empresas');
   try {
@@ -842,9 +873,29 @@ async function carregarNovasEmpresasEContagem(container) {
       .sort((a, b) => b.data - a.data)
       .slice(0, QTD_NOVAS_EMPRESAS);
 
-    alvoNovas.innerHTML = novas.length
-      ? novas.map(({ empresa, data }) => renderCardNovaEmpresa(empresa, data)).join('')
-      : `<p class="home-secao__vazio">Em breve, as novas empresas cadastradas aparecem aqui.</p>`;
+    // --- Resumo: total no site, última atualização e quantas entraram nas últimas 24 h ---
+    const resumo = container.querySelector('#resumo-novas-empresas');
+    if (resumo) {
+      const cadastros = empresas.filter((e) => e.origem !== ORIGEM_PPD);
+      const datas = cadastros.map(dataDeCadastro).filter(Boolean);
+      const ultima = datas.length ? new Date(Math.max(...datas.map((d) => d.getTime()))) : null;
+      const ultimas24h = datas.filter((d) => Date.now() - d.getTime() <= 86400000).length;
+      const quando = ultima
+        ? `${textoQuandoCadastrou(ultima).toLowerCase().replace(/^em /, 'em ')} às ${ultima.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`
+        : '';
+      resumo.innerHTML =
+        `<strong>${cadastros.length} empresas cadastradas</strong>${quando ? ` · atualizado ${quando}` : ''}` +
+        (ultimas24h ? `<br><span style="color:#1f7a3a;font-weight:700">+${ultimas24h} empresa${ultimas24h !== 1 ? 's' : ''} nas últimas 24 horas</span>` : '');
+    }
+
+    if (novas.length) {
+      const cards = novas.map(({ empresa, data }) => renderCardNovaEmpresa(empresa, data)).join('');
+      // com 3 ou mais, os cards ficam duplicados pra esteira girar sem fim (igual às categorias)
+      alvoNovas.innerHTML = novas.length >= 3 ? cards + cards : cards;
+      if (novas.length >= 3) esteiraAutomatica(alvoNovas);
+    } else {
+      alvoNovas.innerHTML = `<p class="home-secao__vazio">Em breve, as novas empresas cadastradas aparecem aqui.</p>`;
+    }
 
     // --- Número de cadastrados no cantinho de cada botão de categoria ---
     // (o carrossel repete os botões pra rolar sem fim, por isso querySelectorAll)
