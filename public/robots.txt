@@ -4,3 +4,4 @@ Disallow: /admin
 Disallow: /admin-relatorios
 
 Sitemap: https://www.tralienigena.com.br/sitemap.xml
+Sitemap: https://www.tralienigena.com.br/sitemap-reclame.xml
