@@ -32,6 +32,7 @@ import { renderAet } from './pages/aet.js';
 import { renderClube } from './pages/clube.js';
 import { renderReclame } from './pages/reclame.js';
 import { renderPsicotecnico } from './pages/psicotecnico.js';
+import { renderSimuladoExtra } from './pages/simulados-extra.js';
 import { renderTickerCotacoes } from './components/ticker-cotacoes.js';
 import { iniciarAnalytics, registrarPagina } from './services/analytics.js';
 import { iniciarIcones } from './components/icones.js';
@@ -66,7 +67,12 @@ const ROTAS_FIXAS = {
   simulado: renderSimulado, // 📝 simulado de trânsito do caminhoneiro (R$ 4,99 no Pix)
   aet: renderAet, // 🚛 peça sua AET do Detran-CE (R$ 49,90 no Pix)
   clube: renderClube, // 💳 Clube TRA (sócio, carteirinha com QR e parceiro)
+  'simulado-placas': (a) => renderSimuladoExtra(a, 'placas'), // 🚧 R$ 4,99
+  'simulado-caminhoes': (a) => renderSimuladoExtra(a, 'caminhoes'), // 🚛 R$ 4,99
+  'simulado-problemas': (a) => renderSimuladoExtra(a, 'problemas'), // 🔧 R$ 4,99
   psicotecnico: renderPsicotecnico, // 🧠 treino psicotécnico (joguinho, 3 grátis, depois R$ 2,99 por 30 dias)
+  educacao: renderCursos, // 🎓 TRA Educação (mesma página de cursos)
+  'tra-educacao': renderCursos,
   descarga: renderReclame, // atalho usado nas mensagens (📢 Reclame Aqui Motorista)
 };
 
