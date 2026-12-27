@@ -14,7 +14,8 @@ const LINKS_MENU = [
   { href: '/ranking', label: 'Ranking das Empresas' },
   { href: '/curriculo', label: 'Currículo Pronto' },
   { href: '/calculadora-frete', label: 'Calculadora de Frete' },
-  { href: '/simulado', label: 'Simulado de Trânsito' },
+  { href: '/simulado', label: 'Prova Simulado Detran' },
+  { href: '/psicotecnico', label: 'Treino Psicotécnico' },
   { href: '/aet', label: 'AET Detran-CE' },
   { href: '/clube', label: 'Clube TRA' },
   // Itens que aparecem só no menu lateral (não entram na barra horizontal do desktop).

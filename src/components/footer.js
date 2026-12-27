@@ -128,13 +128,13 @@ function configurarNewsletter(el) {
 // e uma busca por palavra-chave. O WhatsApp da TRA continua lá dentro, num botão. O que o motorista toca/digita vai pro Google Analytics (evento "assistente").
 const ASS_MENU = [
   ['prestador', '🔧 Prestador'], ['/vagas', '💼 Vaga'], ['/fretes', '📦 Frete'], ['/aet', '🚛 AET'], ['/clube', '💳 Clube TRA'],
-  ['/curriculo', '📄 Currículo'], ['/simulado', '📝 Simulado'], ['/calculadora-frete', '🧮 Calculadora de frete'], ['/reclame-aqui-motorista', '📢 Reclame Aqui Motorista'],
+  ['/curriculo', '📄 Currículo'], ['/simulado', '📝 Simulado Detran'], ['/psicotecnico', '🧠 Psicotécnico'], ['/calculadora-frete', '🧮 Calculadora de frete'], ['/reclame-aqui-motorista', '📢 Reclame Aqui Motorista'],
 ];
 const ASS_SERV = [['mecanico', 'Mecânico'], ['borracharia', 'Borracharia'], ['eletrica', 'Elétrica'], ['guincho', 'Guincho'], ['posto', 'Posto'], ['lavajato', 'Lava-jato'], ['autopecas', 'Autopeças'], ['vidros', 'Vidros'], ['tacografo', 'Tacógrafo'], ['restaurante', 'Restaurante']];
 // palavra digitada → página
 const ASS_CHAVES = [
   [/vaga|emprego|trabalh|contrat/, '/vagas'], [/frete|carga\b|carreg/, '/fretes'], [/\baet\b|autoriza/, '/aet'], [/clube|desconto|carteirinha/, '/clube'],
-  [/curr[ií]culo|cv\b/, '/curriculo'], [/simulado|prova|cnh|habilita/, '/simulado'], [/calcul|piso|antt/, '/calculadora-frete'],
+  [/curr[ií]culo|cv\b/, '/curriculo'], [/psico|reflexo|jogo/, '/psicotecnico'], [/simulado|prova|cnh|habilita|detran/, '/simulado'], [/calcul|piso|antt/, '/calculadora-frete'],
   [/reclam|descarg|espera|banheiro/, '/reclame-aqui-motorista'], [/mapa/, '/mapa'], [/not[ií]cia/, '/noticias'], [/evento|festa/, '/eventos'],
 ];
 function assEvento(acao) { try { if (window.gtag) window.gtag('event', 'assistente', { acao: String(acao).slice(0, 80) }); } catch (e) {} }
@@ -152,7 +152,7 @@ const ASS_BTN = 'display:inline-block;margin:4px 4px 0 0;padding:8px 11px;border
 function assInicio(msg) {
   const p = assTela(`<p style="margin:0 0 6px">${msg || 'Fala, motorista! O que você procura hoje?'}</p>
     <div>${ASS_MENU.map((m) => `<button style="${ASS_BTN}" data-ass="${m[0]}">${m[1]}</button>`).join('')}</div>
-    <form id="ass-f" style="display:flex;gap:6px;margin-top:12px"><input id="ass-q" placeholder="ou escreva aqui (ex.: borracharia sobral)" style="flex:1;padding:9px;border:1px solid #ccc;border-radius:10px;font:inherit"><button style="border:0;background:#1f7a3a;color:#fff;border-radius:10px;padding:0 12px;font-weight:800">➤</button></form>
+    <form id="ass-f" style="display:flex;gap:6px;margin-top:12px"><input id="ass-q" placeholder="ou escreva aqui (ex.: borracharia sobral)" style="flex:1;padding:9px;border:1px solid #ccc;border-radius:10px;font:inherit"><button style="border:0;background:#1f7a3a;color:#fff;border-radius:10px;padding:0 14px;font-weight:800;font-size:15px">Ir</button></form>
     <a href="${LINK_WHATSAPP}" target="_blank" rel="noopener" style="display:block;margin-top:12px;text-align:center;color:#1f7a3a;font-weight:700;text-decoration:none">💬 Falar com a TRA no WhatsApp</a>`);
   p.querySelectorAll('[data-ass]').forEach((b) => { b.onclick = () => { const v = b.dataset.ass; assEvento('botao ' + v); if (v === 'prestador') assServicos(); else assIr(v); }; });
   p.querySelector('#ass-f').onsubmit = (e) => { e.preventDefault(); assBuscar(p.querySelector('#ass-q').value); };
