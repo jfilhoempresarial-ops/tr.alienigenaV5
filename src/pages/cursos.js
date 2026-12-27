@@ -33,6 +33,8 @@ export function renderCursos(container) {
         <p>Capacitação gratuita do SEST SENAT, direto do celular, no seu tempo.</p>
       </div>
 
+      <a href="/simulado" style="display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:14px;text-decoration:none;color:#14381f;background:#eef7ef;border:1.5px solid #1f7a3a;font-weight:700;line-height:1.2;margin:0 0 16px"><span style="font-size:1.6em">📝</span><span>Simulado de trânsito<small style="display:block;font-weight:400;font-size:.82em;color:#3d5a45;margin-top:2px">5 questões grátis · completo com 30 questões e PDF</small></span></a>
+
       <div class="cursos-pagina__destaque">
         <h2 class="cursos-pagina__destaque-titulo">🪪 Programa Mais Motoristas 2026</h2>
         <p class="cursos-pagina__destaque-texto">

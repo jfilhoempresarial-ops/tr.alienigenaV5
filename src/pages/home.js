@@ -247,6 +247,11 @@ export function renderHome(container) {
       <div id="carrossel-banners"></div>
       <h1 id="home-titulo-principal">Motorista, encontre ajuda perto de você</h1>
 
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:4px 0 16px">
+        <a href="/aet" style="display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:14px;text-decoration:none;color:#14381f;background:#eef7ef;border:1.5px solid #1f7a3a;font-weight:700;line-height:1.2"><span style="font-size:1.6em">🚛</span><span>Peça sua AET<small style="display:block;font-weight:400;font-size:.82em;color:#3d5a45;margin-top:2px">Detran-CE · rápido e sem fila</small></span></a>
+        <a href="/clube" style="display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:14px;text-decoration:none;color:#14381f;background:#eef7ef;border:1.5px solid #1f7a3a;font-weight:700;line-height:1.2"><span style="font-size:1.6em">💳</span><span>Clube TRA<small style="display:block;font-weight:400;font-size:.82em;color:#3d5a45;margin-top:2px">descontos e benefícios pra você</small></span></a>
+      </div>
+
       <form id="busca-home-form" class="busca-home">
         <input
           type="text"
@@ -320,6 +325,7 @@ export function renderHome(container) {
         <div class="home-secao__lista" id="lista-fretes">
           <p class="home-secao__vazio">Carregando...</p>
         </div>
+        <a href="/calculadora-frete" style="display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:14px;text-decoration:none;color:#14381f;background:#eef7ef;border:1.5px solid #1f7a3a;font-weight:700;line-height:1.2;margin-top:12px"><span style="font-size:1.6em">🧮</span><span>Calcule o frete mínimo da ANTT<small style="display:block;font-weight:400;font-size:.82em;color:#3d5a45;margin-top:2px">grátis · veja se o frete paga a viagem</small></span></a>
       </div>
 
       <div id="carrossel-banners-marcas"></div>
