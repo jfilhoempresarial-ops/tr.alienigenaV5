@@ -10,6 +10,7 @@ export const PRODUTOS = {
     descricao: 'AET Detran-CE - servico TRA',
     conteudo: async () => ({ ok: true }),
   },
+  'psico-30dias': { id: 'psico-30dias', preco: 2.99, nome: 'Treino Psicotécnico · 30 dias', descricao: 'Treino psicotecnico 30 dias - TRA', conteudo: async () => ({ ok: true }) },
   'clube-mensal': { id: 'clube-mensal', preco: 14.9, nome: 'Clube TRA · mensal', descricao: 'Clube TRA - mensal', conteudo: async () => ({ ok: true }) },
   'clube-trimestral': { id: 'clube-trimestral', preco: 39.9, nome: 'Clube TRA · trimestral', descricao: 'Clube TRA - trimestral', conteudo: async () => ({ ok: true }) },
 };
