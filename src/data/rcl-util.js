@@ -10,6 +10,22 @@ export const TIPOS = [
   ['mecanico', '🔧 Mecânico'], ['borracharia', '🛞 Borracharia'], ['outro', '📍 Outro'],
 ];
 export const norm = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+// 🔎 busca do jeito que o motorista fala: sem acento, th→t, ph→f, y→i, w→v, letra dobrada vira uma, "h" mudo some
+export const chaveBusca = (t) => norm(t).replace(/th/g, 't').replace(/ph/g, 'f').replace(/y/g, 'i').replace(/w/g, 'v').replace(/(?:^|\s)h/g, ' ').replace(/([a-z])\1+/g, '$1').replace(/\s+/g, ' ').trim();
+function quase(a, b) { // no máximo 1 letra diferente (palavra de 4 letras ou mais)
+  if (Math.abs(a.length - b.length) > 1) return false; let i = 0, j = 0, d = 0;
+  while (i < a.length && j < b.length) { if (a[i] === b[j]) { i++; j++; continue; } if (++d > 1) return false; if (a.length > b.length) i++; else if (b.length > a.length) j++; else { i++; j++; } }
+  return d + (a.length - i) + (b.length - j) <= 1;
+}
+// todas as palavras digitadas aparecem no nome (inteira, começo de palavra ou com 1 erro)
+// palavras que o motorista coloca mas que nem sempre estão no nome ("Supermercado Mateus" = "Mix Mateus")
+const GENERICAS = ['supermercado', 'mercado', 'mercadinho', 'loja', 'empresa', 'deposito', 'armazem', 'distribuidora', 'industria', 'fabrica', 'grupo', 'rede', 'comercial', 'ltda', 'de', 'da', 'do', 'dos', 'das', 'e', 'o', 'a'];
+export function bate(q, nome) {
+  const todas = chaveBusca(q).split(' ').filter((p) => p.length >= 2), ws = chaveBusca(nome).split(' ');
+  const fortes = todas.filter((p) => GENERICAS.indexOf(p) < 0), ps = fortes.length ? fortes : todas; // "supermercado mateus" procura "mateus"
+  if (!ps.length) return false;
+  return ps.every((p) => ws.some((w) => w === p || w.startsWith(p) || (p.length >= 4 && quase(p, w))));
+}
 export const slugDe = (nome, cidade) => (norm(nome) + (cidade ? ' ' + norm(cidade) : '')).replace(/ /g, '-').slice(0, 90) || 'lugar';
 export const esc = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 export const estrelasDe = (a) => Number(a.estrelas) || (Number(a.nota) || 0) / 2;
