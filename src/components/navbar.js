@@ -15,6 +15,8 @@ const LINKS_MENU = [
   { href: '/curriculo', label: 'Currículo Pronto' },
   { href: '/calculadora-frete', label: 'Calculadora de Frete' },
   { href: '/simulado', label: 'Simulado de Trânsito' },
+  { href: '/aet', label: 'AET Detran-CE' },
+  { href: '/clube', label: 'Clube TRA' },
   // Itens que aparecem só no menu lateral (não entram na barra horizontal do desktop).
   { href: '#', label: 'Toxicológico', apenasMenuLateral: true },
   { href: 'https://lojadoalienigena.com.br', label: 'Loja do Motorista', apenasMenuLateral: true, externo: true },
