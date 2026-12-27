@@ -2,6 +2,7 @@
 // Telas: início (benefícios) · assinar · área do sócio (carteirinha com QR que muda a cada 30 s, benefícios, onde usou, renovar)
 //        · parceiro (lê o QR, confere, registra o uso com acompanhantes, relatório com gráfico)
 // O "banco" é o painel da TRA (via /api/clube-servico). No celular fica só o token de acesso (no cartão, os dados do cadastro ficam no navegador só durante a ida e volta do Mercado Pago).
+import { renderCarrosselBanners } from '../components/carrossel-banners.js';
 const WHATS_TRA = '5588981363953';
 const LS_S = 'tra_clube_s', LS_P = 'tra_clube_p';
 const BEN_TRA = [['🛍️', 'Loja do Alienígena', '10% de desconto em toda compra + brinde no aniversário'], ['🚛', 'AET Detran-CE', 'R$ 39,90 em vez de R$ 49,90'],
@@ -62,8 +63,10 @@ function pintar() { const t = { inicio, assinar, pagar, entrar, socio, parcEntra
 function inicio(e) {
   e.innerHTML = `<div class="cb-topo"><h1>💳 Clube TRA</h1><p>Desconto e vantagem pro caminhoneiro e a família: na Loja do Alienígena, nos serviços da TRA e nos parceiros.</p>
     <span class="cb-preco">R$ 14,90/mês · ou R$ 39,90 o trimestre</span></div>
+    <div id="carrossel-clube" class="carrossel-categoria"></div>
     <div class="cb-box"><h2>🎁 Benefícios · toque na categoria</h2><div id="cb-parc">${st.parceiros ? gradeCats() : '<p style="color:#666">⏳ Carregando os parceiros…</p>'}</div></div>
     <div class="cb-box"><button class="cb-btn" id="a1">✅ Quero assinar</button><button class="cb-btn sec" id="a2">🔑 Já sou sócio · Entrar</button><button class="cb-btn sec" id="a3">🤝 Sou parceiro</button></div>`;
+  setTimeout(() => renderCarrosselBanners('carrossel-clube', 'clube'), 0);
   e.querySelector('#a1').onclick = () => ir('assinar'); e.querySelector('#a2').onclick = () => ir('entrar'); e.querySelector('#a3').onclick = () => ir('parcEntrar');
   carregarParc(); ligarCats(e);
 }

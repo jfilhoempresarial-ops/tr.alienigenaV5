@@ -8,6 +8,7 @@ import { buscarTodasEmpresas } from '../services/empresas.service.js';
 import { collection, query, where, limit, getDocs } from 'firebase/firestore';
 import { db } from '../firebase/config.js';
 import { definirSeo } from '../components/seo.js';
+import { renderCarrosselBanners } from '../components/carrossel-banners.js';
 import { RCL_BASE, ESPERAS, ITENS, TIPOS, norm, chaveBusca, bate, esc, estrelasDe, estrelasTxt, agrupar, urlEmpresa, tipoNome, dataBr } from '../data/rcl-util.js';
 
 const VERDE = '#14381f', VERDE2 = '#1f7a3a', AMARELO = '#f5a623';
@@ -104,6 +105,7 @@ export async function renderReclame(container, slug) {
     const cidades = [...new Set(E.map((e) => e.cidade).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
     const daCidade = E.filter((e) => !cidade || e.cidade === cidade).sort((a, b) => a.media - b.media || b.n - a.n);
     $('#rcl-corpo').innerHTML = `
+      <div id="carrossel-reclame" class="carrossel-categoria" style="margin-top:12px"></div>
       <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px;text-align:center">
         <div style="${CARD};margin:0"><b style="font-size:1.4rem">${D.avaliacoes.length}</b><br><small>avaliações</small></div>
         <div style="${CARD};margin:0"><b style="font-size:1.4rem">${E.length}</b><br><small>empresas</small></div>
@@ -120,6 +122,7 @@ export async function renderReclame(container, slug) {
       ${D.avaliacoes.length ? [...D.avaliacoes].sort((a, b) => (b.criadoEm && b.criadoEm.seconds || 0) - (a.criadoEm && a.criadoEm.seconds || 0)).slice(0, 20).map((a) => cardAvaliacao(a, true)).join('') : '<p style="color:#666">Ainda sem avaliações.</p>'}
       <div style="${CARD};background:#fffbea"><b>Como funciona a reputação</b><br><small>Com 5 avaliações ou mais a empresa ganha o selo: 🏆 Ótima · 👍 Boa · 😐 Regular · 😡 Ruim · ⛔ Não recomendada. Conta a nota dos motoristas, a espera (1 dia ou mais pesa contra) e se a empresa responde (ajuda).</small></div>`;
     container.querySelectorAll('[data-cid]').forEach((b) => { b.onclick = () => { cidade = b.dataset.cid; inicio(); }; });
+    try { renderCarrosselBanners('carrossel-reclame', 'reclame'); } catch (e) {}
     ligarRespostas();
   }
 

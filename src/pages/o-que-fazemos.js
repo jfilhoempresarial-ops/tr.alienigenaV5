@@ -8,6 +8,7 @@ const SERVICOS = [
   ['📄', 'Currículo de motorista', 'monte o seu currículo profissional e mande pro nosso banco de currículos', '/curriculo'],
   ['🧮', 'Calculadora de frete', 'confira de graça o piso mínimo da ANTT', '/calculadora-frete'],
   ['📝', 'Prova Simulado Detran', 'questões comentadas no estilo da prova do Detran, pra quem vai tirar ou mudar a CNH', '/simulado'],
+  ['🚧', 'Simulados de placas, caminhões e problemas', 'treinos com nota e PDF pra aprender de verdade', '/simulado-placas'],
   ['🧠', 'Treino Psicotécnico', 'joguinho grátis de atenção, reflexo e memória com caminhão, com ranking da semana', '/psicotecnico'],
   ['🚛', 'AET (Detran-CE)', 'peça a sua Autorização Especial de Trânsito sem fila', '/aet'],
   ['💳', 'Clube TRA', 'descontos e benefícios pro caminhoneiro e a família em empresas parceiras', '/clube'],

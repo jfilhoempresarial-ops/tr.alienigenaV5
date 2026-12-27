@@ -44,7 +44,8 @@ export function renderSimulado(app) {
       <p>30 questões com a explicação de cada resposta: Lei do Motorista (descanso), pontos na CNH, Lei Seca, placas, velocidade, direção defensiva na serra e primeiros socorros.</p>
       <span class="sm-preco">${PRECO} · com PDF do gabarito</span>
       <small style="display:block;margin-top:10px;opacity:.85">Questões no estilo da prova teórica do Detran. A TRA não é o Detran: é um treino pra você chegar preparado.</small></div>
-    <div id="sm-corpo"></div></div>`;
+    <div id="sm-corpo"></div>
+    <div class="sm-box"><b>📚 Outros simulados</b>${[['/simulado-placas', '🚧 Simulado de Placas de Trânsito'], ['/simulado-caminhoes', '🚛 Simulado de Marcas e Modelos de Caminhão'], ['/simulado-problemas', '🔧 Simulado de Problemas do Caminhão'], ['/psicotecnico', '🧠 Treino Psicotécnico (grátis)']].map((x) => `<a href="${x[0]}" style="display:block;padding:12px;border:1.5px solid #1f7a3a;border-radius:12px;margin-top:8px;color:#14381f;background:#eef7ef;font-weight:700;text-decoration:none">${x[1]}</a>`).join('')}</div></div>`;
   const id = lsLer();
   if (id) { liberar(id, true); return; }
   st.fase = 'gratis'; st.q = GRATIS; st.i = 0; st.resp = [];
