@@ -1,10 +1,14 @@
 // 📢 Reclame Aqui Motorista · contas que valem no site (navegador) e na página pronta pro Google (/api/rcl-pagina)
 export const RCL_BASE = '/reclame-aqui-motorista';
 export const ESPERAS = [['2h', 'Até 2 horas'], ['meio', 'Meio dia'], ['1d', '1 dia'], ['2d', '2 dias ou mais']];
+// 27/12: cada item tem "tem" e "não tem" (true / false · sem marcar = não respondeu) · [chave, ícone, sim, não, "sim" é bom?]
 export const ITENS = [
-  ['banheiro', '🚻', 'Tem banheiro'], ['agua', '💧', 'Tem água'], ['dormir', '🛏️', 'Dá pra dormir com segurança'],
-  ['acompanhante', '👩', 'Pode ficar com acompanhante'], ['taxa', '💸', 'Cobra descarga/chapa'],
+  ['banheiro', '🚻', 'Tem banheiro', 'Não tem banheiro', true], ['agua', '💧', 'Tem água', 'Não tem água', true],
+  ['dormir', '🛏️', 'Dá pra dormir com segurança', 'Não dá pra dormir com segurança', true],
+  ['acompanhante', '👩', 'Aceita acompanhante', 'Não aceita acompanhante', true], ['taxa', '💸', 'Cobra descarga/chapa', 'Não cobra descarga/chapa', false],
 ];
+// texto curto do que o motorista marcou: ✅ bom · ❌ ruim
+export function itensTexto(it) { it = it || {}; return ITENS.filter((x) => it[x[0]] === true || it[x[0]] === false).map((x) => { const sim = it[x[0]] === true, bom = sim === x[4]; return (bom ? '✅ ' : '❌ ') + (sim ? x[2] : x[3]); }); }
 export const TIPOS = [
   ['descarga', '🏭 Local de carga e descarga'], ['posto', '⛽ Posto/Conveniência'], ['restaurante', '🍽️ Restaurante/Hospedagem'],
   ['mecanico', '🔧 Mecânico'], ['borracharia', '🛞 Borracharia'], ['outro', '📍 Outro'],
@@ -29,6 +33,10 @@ export function bate(q, nome) {
 export const slugDe = (nome, cidade) => (norm(nome) + (cidade ? ' ' + norm(cidade) : '')).replace(/ /g, '-').slice(0, 90) || 'lugar';
 export const esc = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 export const estrelasDe = (a) => Number(a.estrelas) || (Number(a.nota) || 0) / 2;
+// ⭐ estrelas desenhadas (o site troca emoji por ícone; aqui é desenho próprio, cheia ou vazia, sempre visível)
+const PONTA = 'M12 2.5l2.9 6.2 6.6.7-4.9 4.5 1.4 6.6L12 17.1 6 20.5l1.4-6.6L2.5 9.4l6.6-.7z';
+export const estrelaSvg = (cheia, tam = 22, n = 0) => `<svg ${n ? `data-n="${n}" ` : ''}viewBox="0 0 24 24" width="${tam}" height="${tam}" style="vertical-align:middle;cursor:${n ? 'pointer' : 'default'}" aria-hidden="true"><path d="${PONTA}" fill="${cheia ? '#f5a623' : 'none'}" stroke="${cheia ? '#f5a623' : '#b8b8b8'}" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
+export const estrelasHtml = (n, tam = 20) => [1, 2, 3, 4, 5].map((i) => estrelaSvg(i <= Math.round(n), tam)).join('');
 export const estrelasTxt = (n) => '★'.repeat(Math.round(n)) + '☆'.repeat(5 - Math.round(n));
 const ms = (v) => (v && typeof v.toMillis === 'function' ? v.toMillis() : v && v.seconds ? v.seconds * 1000 : Date.parse(v) || 0);
 
@@ -62,7 +70,10 @@ export function agrupar(avaliacoes) {
     e.esperaComum = top ? (ESPERAS.find((x) => x[0] === top) || [])[1] : '';
     const comEsp = Object.values(esp).reduce((t, v) => t + v, 0);
     e.pctEsperaLonga = comEsp ? Math.round(((esp['1d'] || 0) + (esp['2d'] || 0)) * 100 / comEsp) : 0;
-    e.pctItens = {}; ITENS.forEach(([k]) => { e.pctItens[k] = Math.round(e.avs.filter((a) => a.itens && a.itens[k]).length * 100 / e.n); });
+    // % de "tem" entre quem respondeu aquele item (null = ninguém respondeu)
+    e.pctItens = {}; ITENS.forEach(([k]) => { const r = e.avs.filter((a) => a.itens && (a.itens[k] === true || a.itens[k] === false)); e.pctItens[k] = r.length ? Math.round(r.filter((a) => a.itens[k] === true).length * 100 / r.length) : null; });
+    const ind = e.avs.filter((a) => a.indica === true || a.indica === false); e.pctIndica = ind.length ? Math.round(ind.filter((a) => a.indica === true).length * 100 / ind.length) : null;
+    e.fotos = e.avs.reduce((l, a) => l.concat(a.fotos || []), []).slice(0, 12);
     e.respondidas = e.avs.filter((a) => a.resposta && a.resposta.texto).length;
     e.pctRespondidas = Math.round(e.respondidas * 100 / e.n);
     e.ultima = ms(e.avs[0] && e.avs[0].criadoEm);
