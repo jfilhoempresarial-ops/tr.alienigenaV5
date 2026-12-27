@@ -134,7 +134,7 @@ const ASS_SERV = [['mecanico', 'Mecânico'], ['borracharia', 'Borracharia'], ['e
 // palavra digitada → página
 const ASS_CHAVES = [
   [/vaga|emprego|trabalh|contrat/, '/vagas'], [/frete|carga\b|carreg/, '/fretes'], [/\baet\b|autoriza/, '/aet'], [/clube|desconto|carteirinha/, '/clube'],
-  [/curr[ií]culo|cv\b/, '/curriculo'], [/psico|reflexo|jogo/, '/psicotecnico'], [/simulado|prova|cnh|habilita|detran/, '/simulado'], [/calcul|piso|antt/, '/calculadora-frete'],
+  [/curr[ií]culo|cv\b/, '/curriculo'], [/psico|reflexo|jogo/, '/psicotecnico'], [/placa/, '/simulado-placas'], [/marca|modelo|scania|volvo|mercedes/, '/simulado-caminhoes'], [/problema|defeito|fumaca|pane/, '/simulado-problemas'], [/simulado|prova|cnh|habilita|detran/, '/simulado'], [/calcul|piso|antt/, '/calculadora-frete'],
   [/reclam|descarg|espera|banheiro/, '/reclame-aqui-motorista'], [/mapa/, '/mapa'], [/not[ií]cia/, '/noticias'], [/evento|festa/, '/eventos'],
 ];
 function assEvento(acao) { try { if (window.gtag) window.gtag('event', 'assistente', { acao: String(acao).slice(0, 80) }); } catch (e) {} }

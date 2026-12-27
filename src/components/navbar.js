@@ -8,7 +8,7 @@ const LINKS_MENU = [
   { href: '/eventos', label: 'Eventos / Calendário' },
   { href: 'https://www.aragaocaminhoes.com.br/', label: 'Vendas de Caminhões' },
   { href: '/empresas-parceiras', label: 'Empresas Parceiras' },
-  { href: 'https://digital.sestsenat.org.br/cursos?area=63&page=1', label: 'Cursos' },
+  { href: '/cursos', label: 'TRA Educação (simulados e cursos)' },
   { href: '/grupos-whatsapp', label: 'Grupos de WhatsApp' },
   { href: '/credito-tra', label: 'Crédito TRA' },
   { href: '/ranking', label: 'Ranking das Empresas' },

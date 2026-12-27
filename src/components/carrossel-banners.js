@@ -34,6 +34,10 @@ function gerarHrefBanner(banner) {
 // Texto customizado do placeholder por categoria. Categorias que não estão
 // aqui caem no texto genérico "Alcance motoristas de {categoria} na sua região".
 const PLACEHOLDER_TEXTO = {
+  // 27/12: espaços novos (TRA Educação, Reclame Aqui Motorista e Clube TRA)
+  educacao: { titulo: 'Sua autoescola ou curso aqui', sub: 'Anuncie pra motorista que está estudando pra CNH' },
+  reclame: { titulo: 'Sua empresa respeita o motorista?', sub: 'Mostre isso aqui no Reclame Aqui Motorista' },
+  clube: { titulo: 'Seja parceiro do Clube TRA', sub: 'Dê desconto pro sócio e apareça pra milhares de motoristas' },
   eventos: {
     titulo: 'Divulgue seu evento aqui',
     sub: 'Alcance motoristas de toda a região',
