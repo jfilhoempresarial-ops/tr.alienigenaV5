@@ -36,6 +36,8 @@ import { iniciarAnalytics, registrarPagina } from './services/analytics.js';
 import { iniciarIcones } from './components/icones.js';
 
 const app = document.getElementById('app');
+// 🔎 título e descrição padrão (as páginas institucionais trocam; ao sair delas, volta o padrão)
+const SEO_PADRAO = { t: 'TRA Soluções pro Motorista', d: 'TRA da Estrada: serviços, vagas, fretes e informação grátis pro caminhoneiro, em Sobral-CE e em todo o Brasil.' };
 
 const ROTAS_FIXAS = {
   'cadastro-empresa': renderCadastroEmpresa,
@@ -63,8 +65,7 @@ const ROTAS_FIXAS = {
   simulado: renderSimulado, // 📝 simulado de trânsito do caminhoneiro (R$ 4,99 no Pix)
   aet: renderAet, // 🚛 peça sua AET do Detran-CE (R$ 49,90 no Pix)
   clube: renderClube, // 💳 Clube TRA (sócio, carteirinha com QR e parceiro)
-  'reclame-aqui-motorista': renderReclame, // 📢 Reclame Aqui Motorista (avaliação de carga e descarga)
-  descarga: renderReclame, // atalho usado nas mensagens
+  descarga: renderReclame, // atalho usado nas mensagens (📢 Reclame Aqui Motorista)
 };
 
 function router() {
@@ -73,11 +74,17 @@ function router() {
   const params = new URLSearchParams(window.location.search);
 
   window.scrollTo(0, 0);
+  document.title = SEO_PADRAO.t;
+  { const m = document.querySelector('meta[name="description"]'); if (m) m.content = SEO_PADRAO.d; }
+  document.querySelectorAll('script[data-seo-pagina]').forEach((x) => x.remove());
+  document.body.classList.remove('rcl-app'); // 📢 o Reclame Aqui Motorista abre com cabeçalho próprio
 
   if (!rota) {
     renderHome(app);
   } else if (rota === 'busca') {
   renderBusca(app, params.get('q') || '');
+} else if (rota === 'reclame-aqui-motorista') {
+  renderReclame(app, subrota || '');
 } else if (rota === 'fretes') {
   renderFretes(app, params.get('estado'));
 } else if (rota === 'noticia' && subrota) {
