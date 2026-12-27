@@ -384,14 +384,7 @@ function etapaForm(container) {
       if (st.modo !== 'consertar') st.cv.area = st.area;
       st.turbo = false; st.cvSimples = null;
       rascSalvar({ cv: st.cv, pix: null, pago: false, turbo: false, cvSimples: null, enviadoTra: false });
-      if (st.modo === 'enviar') {
-        const r2 = await fetch('/api/curriculo-enviar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ cv: st.cv, foto: st.foto, pago: false, turbo: false, autorizo: true }) });
-        const j2 = await r2.json();
-        if (!r2.ok || !j2.ok) throw new Error(j2.erro || 'Não consegui enviar agora. Tenta de novo em 1 minuto.');
-        rascSalvar({ enviadoTra: true, modo: 'enviar' });
-        etapaEnviado(document.querySelector('.cv-pag'));
-        return;
-      }
+      if (st.modo === 'enviar') { etapaAnalise(document.querySelector('.cv-pag')); return; } // 💡 27/12 (Júlio): antes de enviar, a análise do currículo e a oferta do profissional
       etapaPrevia(document.querySelector('.cv-pag'));
     } catch (err) {
       msg.innerHTML = `<div class="cv-erro">⚠️ ${esc(err.message)}</div>`; bt.disabled = false; bt.textContent = textoBotao();
@@ -438,6 +431,45 @@ function folha(cv, comMarca) {
     <div class="rod">Currículo · ${esc(nomeT)}</div>
     ${comMarca ? `<div class="cv-marca"><img src="/images/et-tra-marca.png" alt="">${'<span>REPRODUÇÃO PROIBIDA · TR ALIENÍGENA</span>'.repeat(7)}</div>` : ''}
   </div>`;
+}
+
+// 💡 27/12 (Júlio): ANÁLISE RÁPIDA do currículo enviado (sem custo de IA: confere o que já veio lido) e a oferta do currículo profissional
+function analisarCv(cv, temFoto) {
+  const bom = [], falta = [], exps = (cv.experiencias || []).filter((x) => x && (x.empresa || x.cargo));
+  const temEmpresa = exps.some((x) => String(x.empresa || '').trim().length > 1);
+  if (String(cv.tempo_de_experiencia || cv.tempo || '').trim() || exps.length) bom.push(exps.length ? exps.length + ' experiência' + (exps.length > 1 ? 's' : '') + ' de trabalho' : 'tempo de experiência'); else falta.push('Não mostra o tempo de experiência');
+  if (!temEmpresa) falta.push('Não tem as empresas onde você trabalhou');
+  if (!temFoto) falta.push('Não tem foto (a empresa confia mais quando vê o rosto)');
+  if (!String(cv.objetivo || cv.titulo || '').trim()) falta.push('Falta o objetivo (a função que você procura)');
+  if (!String(cv.resumo || '').trim() && !(cv.competencias || cv.habilidades || '').length) falta.push('Faltam suas habilidades e um resumo profissional');
+  if (String(cv.cnh || '').trim()) bom.push('CNH ' + String(cv.cnh).replace(/^cnh\s*/i, ''));
+  if (String(cv.cursos || '').trim()) bom.push('cursos');
+  return { bom: bom, falta: falta.slice(0, 4), nota: falta.length <= 1 ? 'bom' : falta.length <= 3 ? 'medio' : 'fraco' };
+}
+async function enviarPraTra(pag) {
+  const r2 = await fetch('/api/curriculo-enviar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ cv: st.cv, foto: st.foto, pago: false, turbo: false, autorizo: true, oferta: 'recusou' }) });
+  const j2 = await r2.json();
+  if (!r2.ok || !j2.ok) throw new Error(j2.erro || 'Não consegui enviar agora. Tenta de novo em 1 minuto.');
+  rascSalvar({ enviadoTra: true, modo: 'enviar' });
+  etapaEnviado(pag);
+}
+function etapaAnalise(pag) {
+  pag.querySelector('#cv-etapa').style.display = 'none';
+  const el = pag.querySelector('#cv-res'), A = analisarCv(st.cv || {}, !!st.foto), nome = String((st.cv || {}).nome || '').trim().split(' ')[0];
+  const nomeBonito = nome ? nome.charAt(0).toUpperCase() + nome.slice(1).toLowerCase() : '';
+  window.scrollTo(0, 0);
+  el.innerHTML = `
+    <div class="cv-box"><h2>👋 Olá${nomeBonito ? ', ' + esc(nomeBonito) : ''}!</h2>
+      <p class="cv-aviso" style="margin:0 0 8px">${A.nota === 'bom' ? 'Teu currículo já está bem completo! 👏' : 'A gente deu uma lida rápida no teu currículo.'}${A.bom.length ? ' Ele já tem ' + esc(A.bom.join(', ')) + ', isso é ótimo. 👍' : ''}</p>
+      ${A.falta.length ? `<p style="margin:6px 0 4px;font-weight:700">Pra chamar mais atenção da empresa, dá pra melhorar:</p>${A.falta.map((x) => `<div style="margin:3px 0">❌ ${esc(x)}</div>`).join('')}` : ''}
+    </div>
+    <div class="cv-box cv-turbo"><h2 style="margin:0 0 6px">✨ Currículo profissional por ${PRECO}</h2>
+      <p class="cv-aviso" style="margin:0">A gente monta teu currículo bonito e organizado, com foto, pronto pra mandar, usando os dados que tu já enviou (sem digitar tudo de novo). Depois a gente manda pra empresa do mesmo jeito.</p>
+      <button class="cv-btn" id="cv-quero">✨ Quero meu currículo profissional · ${PRECO}</button></div>
+    <div class="cv-box"><button class="cv-btn sec" id="cv-assim">📨 Enviar meu currículo assim mesmo</button><div id="cv-amsg"></div></div>`;
+  el.querySelector('#cv-quero').onclick = () => { st.modo = 'novo'; rascSalvar({ modo: 'novo' }); try { fetch('/api/curriculo-enviar?oferta=aceitou', { method: 'GET' }); } catch (e) {} etapaPrevia(pag); };
+  el.querySelector('#cv-assim').onclick = async (ev) => { ev.target.disabled = true; ev.target.textContent = '⏳ Enviando…';
+    try { await enviarPraTra(pag); } catch (err) { el.querySelector('#cv-amsg').innerHTML = `<div class="cv-erro">⚠️ ${esc(err.message)}</div>`; ev.target.disabled = false; ev.target.textContent = '📨 Enviar meu currículo assim mesmo'; } };
 }
 
 function etapaEnviado(pag) {

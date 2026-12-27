@@ -252,6 +252,8 @@ export function renderHome(container) {
         <a href="/clube" style="display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:14px;text-decoration:none;color:#14381f;background:#eef7ef;border:1.5px solid #1f7a3a;font-weight:700;line-height:1.2"><span style="font-size:1.6em">💳</span><span>Clube TRA<small style="display:block;font-weight:400;font-size:.82em;color:#3d5a45;margin-top:2px">descontos e benefícios pra você</small></span></a>
       </div>
 
+      <a href="/reclame-aqui-motorista" style="display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:16px;text-decoration:none;color:#fff;background:linear-gradient(135deg,#b3261e,#e8590c);font-weight:800;line-height:1.2;margin:0 0 16px;box-shadow:0 4px 14px rgba(179,38,30,.3)"><span style="font-size:2em">📢</span><span style="flex:1">Reclame Aqui Motorista<small style="display:block;font-weight:500;font-size:.85em;opacity:.95;margin-top:3px">Avalie onde você carrega e descarrega: espera, banheiro, água, respeito</small></span><span style="font-size:1.4em">›</span></a>
+
       <form id="busca-home-form" class="busca-home">
         <input
           type="text"
@@ -388,6 +390,7 @@ export function renderHome(container) {
       <div class="home-secao">
         <div class="home-secao__header">
           <h2 class="home-secao__titulo">Últimas avaliações</h2>
+          <a href="/reclame-aqui-motorista" style="color:#1f7a3a;font-weight:700;text-decoration:none">Ver todas ›</a>
         </div>
         <div class="home-secao__lista" id="lista-ultimas-avaliacoes">
           <p class="home-secao__vazio">Carregando...</p>
