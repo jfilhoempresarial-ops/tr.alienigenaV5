@@ -7,10 +7,10 @@ import 'leaflet/dist/leaflet.css';
 const MAX_ARQ = 4;
 const WHATS_TRA = '5588981363953', EMAIL_TRA = 'contato@tralienigena.com.br', PRECO = 'R$ 49,90', PRODUTO = 'aet';
 const HORA_INI = 8, HORA_FIM = 17; // atendimento: 8h às 17h, segunda a sábado · depois das 17h fica pronta até as 10h do próximo dia útil
-const st = { passo: 1, arqs: [], dados: null, carga: '', nf: null, obs: '', de: '', para: '', via: '', mesmoCaminho: true, viaVolta: '', ajuste: '', opcoes: null, escolha: 0,
+const st = { passo: 1, arqs: [], dados: null, carga: '', nf: null, obs: '', de: '', para: '', via: '', mesmoCaminho: true, viaVolta: '', ajuste: '', plano: null, opcoes: null, escolha: 0,
   nome: '', tel: '', email: '', temCadastro: null, login: '', senha: '', pix: null, timer: null, enviado: null, ocupado: '', erro: '' };
 // 💾 28/12: o pedido fica salvo no celular enquanto o cliente preenche (caiu a internet? volta de onde parou) · a senha nunca é salva
-const SALVA = 'tra_aet_rascunho_v1', SALVA_KEYS = ['passo', 'dados', 'carga', 'nf', 'obs', 'de', 'para', 'via', 'mesmoCaminho', 'viaVolta', 'ajuste', 'opcoes', 'escolha', 'nome', 'tel', 'email', 'temCadastro', 'login', 'pix'];
+const SALVA = 'tra_aet_rascunho_v1', SALVA_KEYS = ['passo', 'dados', 'carga', 'nf', 'obs', 'de', 'para', 'via', 'mesmoCaminho', 'viaVolta', 'ajuste', 'plano', 'opcoes', 'escolha', 'nome', 'tel', 'email', 'temCadastro', 'login', 'pix'];
 let restaurado = null, jaCarregou = false;
 function salvar() { if (st.enviado) return; try { const o = { em: Date.now() }; SALVA_KEYS.forEach((k) => { o[k] = st[k]; }); localStorage.setItem(SALVA, JSON.stringify(o)); } catch (e) { try { const o = { em: Date.now() }; SALVA_KEYS.filter((k) => k !== 'opcoes').forEach((k) => { o[k] = st[k]; }); if (o.passo > 3) o.passo = 3; localStorage.setItem(SALVA, JSON.stringify(o)); } catch (e2) { /* sem espaço */ } } }
 function apagarSalvo() { try { localStorage.removeItem(SALVA); } catch (e) { /* ok */ } }
@@ -31,6 +31,7 @@ const CSS = `
 .ae-passos{display:flex;gap:4px;margin:0 0 14px}.ae-passos span{flex:1;height:6px;border-radius:9px;background:#dfe6df}.ae-passos span.on{background:var(--cor-primaria,#1c6e3a)}
 .ae-volta{background:#fff8e1;border:1px solid #f5d27a;border-radius:12px;padding:10px 12px;margin:0 0 12px;font-size:.9rem}.ae-volta button{margin-left:6px;border:0;background:none;color:#b45309;font-weight:700;text-decoration:underline;cursor:pointer;font:inherit}
 .ae-ces{margin:10px 0;padding:10px 12px;background:#ecfdf3;border:1px solid #b7e4c7;border-radius:12px}.ae-ces h3{margin:0 0 6px;font-size:.98rem;color:#14532d}.ae-ces li{margin:4px 0;font-size:.92rem}.ae-ces b{color:#14532d}
+.ae-entendi{border:2px solid #f3d58b;background:#fffbeb}.ae-rot{font-size:.95rem;line-height:1.5;margin:2px 0 4px}
 .ae-ajuste{margin:10px 0;padding:10px 12px;background:#fff8e6;border:1px solid #f3d58b;border-radius:12px}.ae-ajuste .ae-btn{margin:8px 0 4px}
 .ae-lmap{height:380px;border-radius:12px;margin:8px 0 4px;z-index:0}.ae-lmap.cheia{position:fixed;inset:0;height:auto;border-radius:0;z-index:9998;margin:0}
 .ae-leg{display:flex;gap:14px;align-items:center;font-size:.85rem;margin-bottom:6px}.ae-leg i{display:inline-block;width:22px;height:6px;border-radius:3px;margin-right:5px;vertical-align:middle}
@@ -194,11 +195,17 @@ function passoTrecho(el) {
   const O = st.opcoes;
   el.innerHTML = `<div class="ae-box"><h2>3. Trecho (ida e volta)</h2>
     <div class="ae-dois"><div><label>Saída (cidade)</label><input type="text" id="ae-de" placeholder="Ex.: Sobral" value="${esc(st.de)}"></div><div><label>Chegada (cidade)</label><input type="text" id="ae-para" placeholder="Ex.: Crateús" value="${esc(st.para)}"></div></div>
-    <label>Passando por (opcional)</label><textarea id="ae-via" rows="2" placeholder="Escreva do seu jeito. Ex.: saio de Sobral, passo por Miraíma e Itapipoca e depois desço pra Fortaleza">${esc(st.via)}</textarea>
+    <label>Informações adicionais sobre o trecho (opcional)</label><div style="font-size:.8rem;color:#555;margin:-2px 0 4px">Escreva do seu jeito: cidades por onde passa, rodovia (CE) que quer pegar, onde entra e sai dela, cidade pra incluir ou tirar, como é a volta. Se deixar em branco, a gente monta o melhor caminho.</div><textarea id="ae-via" rows="3" placeholder="Ex.: Sobral, Miraíma, Itapipoca, depois pela CE-085 até Fortaleza e daí pra Pacajus. Na volta, Pacajus, Cascavel pela CE-040. Tirar Santana do Acaraú.">${esc(st.via)}</textarea>
     <label style="display:flex;gap:8px;align-items:center;font-weight:500"><input type="checkbox" id="ae-mesmo" ${st.mesmoCaminho ? 'checked' : ''}> A volta é pelo mesmo caminho</label>
-    ${st.mesmoCaminho ? '' : `<label>Na volta, passando por</label><textarea id="ae-viav" rows="2" placeholder="Escreva do seu jeito. Ex.: volto por Canindé">${esc(st.viaVolta)}</textarea>`}
-    <button class="ae-btn" id="ae-mapa">${st.ocupado === 'rota' ? '⏳ Montando a rota… (uns 20 segundos)' : '🗺️ Ver no mapa'}</button>${erroHtml()}</div>
-    ${O ? `<div class="ae-box"><h2>Confira o caminho</h2><p style="margin:0;font-size:.88rem">Toque na opção que você vai fazer. Não é por aí? Mude as cidades em "passando por" e toque em <b>Ver no mapa</b> de novo.</p>
+    ${st.mesmoCaminho ? '' : `<label>Informações da volta (opcional)</label><textarea id="ae-viav" rows="2" placeholder="Escreva do seu jeito. Ex.: volto por Canindé">${esc(st.viaVolta)}</textarea>`}
+    <button class="ae-btn" id="ae-mapa">${st.ocupado === 'rota' ? '⏳ Montando a rota… (uns 20 segundos)' : st.ocupado === 'entender' ? '⏳ Lendo o seu trecho…' : '🗺️ Ver no mapa'}</button>${erroHtml()}</div>
+    ${st.plano && st.plano.pendente ? `<div class="ae-box ae-entendi"><h2>🧠 Entendi assim. Está certo?</h2>
+      ${st.plano.resumo ? `<p style="margin:0 0 8px;font-size:.9rem">${esc(st.plano.resumo)}</p>` : ''}
+      <div style="font-weight:700;font-size:.9rem">➡️ Ida</div><div class="ae-rot">${st.plano.ida.map(esc).join(' → ')}</div>
+      <div style="font-weight:700;font-size:.9rem;margin-top:6px">⬅️ Volta</div><div class="ae-rot">${st.plano.volta.map(esc).join(' → ')}</div>
+      ${(st.plano.evitar || []).length ? `<div style="margin-top:6px;font-size:.9rem">🚫 Sem passar por: <b>${st.plano.evitar.map(esc).join(', ')}</b></div>` : ''}
+      <button class="ae-btn" id="ae-plano-ok">✅ Isso mesmo · ver no mapa</button><button class="ae-btn sec" id="ae-plano-no">✏️ Não, vou corrigir o texto</button></div>` : ''}
+    ${O ? `<div class="ae-box"><h2>Confira o caminho</h2><p style="margin:0;font-size:.88rem">Toque na opção que você vai fazer. Não é por aí? Mude as informações adicionais e toque em <b>Ver no mapa</b> de novo.</p>
       ${O.map((o, i) => `<div class="ae-op ${st.escolha === i ? 'on' : ''}" data-op="${i}"><b>${st.escolha === i ? '🔘' : '⚪'} ${esc(o.nome)}</b> · ${Math.round(o.km || 0)} km (ida e volta)
         ${cesHtml(o)}
         ${(o.pls || []).some(Boolean) ? `<div class="ae-lmap" data-lmap="${i}"></div><div class="ae-leg"><span><i style="background:#17803a"></i>Ida</span><span><i style="background:#1565c0"></i>Volta</span><button type="button" class="ae-cheia" data-cheia="${i}">⛶ Tela cheia</button></div>`
@@ -216,13 +223,26 @@ function passoTrecho(el) {
   const ler3 = () => { st.de = el.querySelector('#ae-de').value.trim(); st.para = el.querySelector('#ae-para').value.trim(); st.via = el.querySelector('#ae-via').value.trim(); const vv = el.querySelector('#ae-viav'); if (vv) st.viaVolta = vv.value.trim(); };
   el.querySelector('#ae-mesmo').onchange = (e) => { ler3(); st.mesmoCaminho = e.target.checked; pintar(); };
   el.querySelector('#ae-v').onclick = () => { ler3(); ir(2); };
-  const verMapa = async () => { if (st.ocupado === 'rota') return; ler3(); const aj = el.querySelector('#ae-ajuste'); if (aj) st.ajuste = aj.value.trim();
-    if (!st.de || !st.para) { st.erro = 'Escreva a cidade de saída e a de chegada.'; return pintar(); }
-    const tinha = !!st.opcoes; st.ocupado = 'rota'; st.erro = ''; if (!tinha) st.opcoes = null; pintar(); // 28/12: atualiza quantas vezes clicar (o mapa antigo fica até chegar o novo)
-    try { const r = await fetch('/api/aet-servico?acao=rota', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ trechos: trechos(), ajuste: st.ajuste }) }), j = await r.json();
+  const chaveTxt = () => [st.de, st.para, st.via, st.mesmoCaminho ? '1' : '0', st.viaVolta, st.ajuste].join('|');
+  const montar = async () => { // monta o mapa com o roteiro CONFIRMADO (ou direto, se não escreveu nada)
+    const P = st.plano && !st.plano.pendente && st.plano.chave === chaveTxt() ? st.plano : null;
+    const tr = P ? [{ de: st.de, para: st.para, cidades: P.ida.slice(1, -1) }, { de: st.para, para: st.de, cidades: P.volta.slice(1, -1) }] : trechos();
+    const tinha = !!st.opcoes; st.ocupado = 'rota'; st.erro = ''; if (!tinha) st.opcoes = null; pintar();
+    try { const r = await fetch('/api/aet-servico?acao=rota', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ trechos: tr, ajuste: P ? '' : st.ajuste, evitar: P ? (P.evitar || []).join('; ') : '' }) }), j = await r.json();
       if (!r.ok) throw new Error(j.erro || 'Não consegui montar a rota.'); st.opcoes = j.opcoes || []; st.escolha = 0; if (!st.opcoes.length) st.erro = 'Não achei o caminho. Confira o nome das cidades.'; }
     catch (e) { st.erro = e.message; }
     st.ocupado = ''; pintar(); };
+  const verMapa = async () => { if (st.ocupado) return; ler3(); const aj = el.querySelector('#ae-ajuste'); if (aj) st.ajuste = aj.value.trim();
+    if (!st.de || !st.para) { st.erro = 'Escreva a cidade de saída e a de chegada.'; return pintar(); }
+    if (!(st.via || st.viaVolta || st.ajuste)) { st.plano = null; return montar(); }
+    if (st.plano && !st.plano.pendente && st.plano.chave === chaveTxt()) return montar(); // já confirmou esse texto
+    st.ocupado = 'entender'; st.erro = ''; pintar(); // 28/12 (Júlio): antes do mapa, mostra o que entendeu e pergunta se está certo
+    try { const r = await fetch('/api/aet-servico?acao=entender', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ de: st.de, para: st.para, via: st.via, viaVolta: st.viaVolta, mesmo: st.mesmoCaminho, ajuste: st.ajuste }) }), j = await r.json();
+      if (!r.ok) throw new Error(j.erro || 'Não consegui entender o trecho.'); st.plano = { ida: j.ida || [], volta: j.volta || [], evitar: j.evitar || [], resumo: j.resumo || '', chave: chaveTxt(), pendente: true }; }
+    catch (e) { st.erro = e.message; }
+    st.ocupado = ''; pintar(); const bx = document.querySelector('.ae-entendi'); if (bx) bx.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+  const pOk = el.querySelector('#ae-plano-ok'); if (pOk) pOk.onclick = () => { st.plano.pendente = false; montar(); };
+  const pNo = el.querySelector('#ae-plano-no'); if (pNo) pNo.onclick = () => { st.plano = null; pintar(); const t = document.getElementById('ae-via'); if (t) { t.scrollIntoView({ behavior: 'smooth', block: 'center' }); t.focus(); } };
   el.querySelector('#ae-mapa').onclick = verMapa;
   const atz = el.querySelector('#ae-atualiza'); if (atz) atz.onclick = verMapa;
   el.querySelectorAll('[data-op]').forEach((d) => { d.onclick = () => { st.escolha = Number(d.dataset.op); pintar(); }; });
