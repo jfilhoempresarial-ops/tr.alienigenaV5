@@ -15,7 +15,7 @@ export default async function handler(req, res) {
   let b = {}; try { b = await lerCorpo(req); } catch (e) { return responder(res, 400, { erro: 'Arquivo grande demais ou dados inválidos.' }); }
   try {
     if (acao === 'ler') {
-      const arquivos = (Array.isArray(b.arquivos) ? b.arquivos : []).slice(0, 2).map((a) => ({ nome: String(a.nome || '').slice(0, 60), tipo: String(a.tipo || ''), base64: String(a.base64 || '') }));
+      const arquivos = (Array.isArray(b.arquivos) ? b.arquivos : []).slice(0, 4).map((a) => ({ nome: String(a.nome || '').slice(0, 60), tipo: String(a.tipo || ''), base64: String(a.base64 || '') }));
       if (!arquivos.length) return responder(res, 400, { erro: 'Mande a foto do documento.' });
       const r = await painel({ tipo: 'aet_ler', arquivos });
       if (!r.ok) return responder(res, 502, { erro: r.erro || 'Não consegui ler o documento. Tente uma foto mais nítida.' });
