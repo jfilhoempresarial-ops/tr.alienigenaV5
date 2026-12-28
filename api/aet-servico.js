@@ -22,9 +22,14 @@ export default async function handler(req, res) {
       const d = r.dados || {}; delete d.notas; delete d.vazios; // o que é só pro despachante não vai pro cliente
       return responder(res, 200, { dados: d });
     }
+    if (acao === 'entender') { // 28/12: a IA lê o "passando por" e devolve o roteiro pro cliente confirmar antes do mapa
+      const r = await painel({ tipo: 'aet_entender', de: String(b.de || '').slice(0, 50), para: String(b.para || '').slice(0, 50), via: String(b.via || '').slice(0, 600), viaVolta: String(b.viaVolta || '').slice(0, 300), mesmo: b.mesmo !== false, ajuste: String(b.ajuste || '').slice(0, 300) });
+      if (!r.ok) return responder(res, 502, { erro: r.erro || 'Não consegui entender o trecho.' });
+      return responder(res, 200, { ida: r.ida || [], volta: r.volta || [], evitar: r.evitar || [], resumo: r.resumo || '' });
+    }
     if (acao === 'rota') {
-      const trechos = (Array.isArray(b.trechos) ? b.trechos : []).slice(0, 6).map((t) => ({ de: String(t.de || '').slice(0, 50), para: String(t.para || '').slice(0, 50), via: String(t.via || '').slice(0, 300), inv: !!t.inv }));
-      const r = await painel({ tipo: 'aet_rota', trechos, evitar: String(b.evitar || '').slice(0, 120), ajuste: String(b.ajuste || '').slice(0, 300) });
+      const trechos = (Array.isArray(b.trechos) ? b.trechos : []).slice(0, 6).map((t) => ({ de: String(t.de || '').slice(0, 50), para: String(t.para || '').slice(0, 50), via: String(t.via || '').slice(0, 300), inv: !!t.inv, ...(Array.isArray(t.cidades) ? { cidades: t.cidades.slice(0, 23).map((x) => String(x || '').slice(0, 50)) } : {}) }));
+      const r = await painel({ tipo: 'aet_rota', trechos, evitar: String(b.evitar || '').slice(0, 300), ajuste: String(b.ajuste || '').slice(0, 300) });
       if (!r.ok) return responder(res, 502, { erro: r.erro || 'Não consegui montar a rota. Confira o nome das cidades.' });
       return responder(res, 200, { opcoes: r.opcoes || [] });
     }
