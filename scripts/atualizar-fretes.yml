@@ -1,0 +1,27 @@
+name: Atualizar fretes da planilha
+on:
+  schedule:
+    - cron: '30 12 * * *'  # 09:30 no horário de Brasília (UTC-3)
+  push:
+    branches:
+      - main
+    paths:
+      - 'scripts/cargas.csv'   # 28/12: o padrão agora é CSV · dispara sempre que o arquivo mudar
+      - 'scripts/cargas.xlsx'  # (o antigo continua valendo se não tiver o .csv)
+  workflow_dispatch: {}        # permite rodar manualmente pela aba "Actions" do GitHub
+jobs:
+  atualizar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar código
+        uses: actions/checkout@v4
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Instalar dependências
+        run: npm ci
+      - name: Importar planilha de fretes (cargas.csv)
+        env:
+          FIREBASE_SERVICE_ACCOUNT_BASE64: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_BASE64 }}
+        run: node scripts/importar-fretes.cjs 
