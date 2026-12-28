@@ -108,50 +108,6 @@
     "imagemUrl": null
   },
   {
-    "titulo": "Copa Truck Petrobras – Etapa Cascavel",
-    "data": "2026-11-01",
-    "local": "Cascavel/PR",
-    "detalhes": [
-      "Data: 01/11/2026",
-      "Local: Autódromo Internacional de Cascavel, Cascavel/PR",
-      "Mais informações e ingressos no link",
-      "Fonte: copatruck.com.br"
-    ],
-    "link": "https://copatruck.com.br/calendario-2026/",
-    "imagemUrl": null,
-    "origem": "robo-eventos",
-    "encontradoEm": "2026-09-28"
-  },
-  {
-    "titulo": "Gincana do Caminhoneiro 2026 – Grande Final",
-    "data": "2026-11-01",
-    "local": "Campo Largo/PR",
-    "detalhes": [
-      "Data: 01/11/2026",
-      "Entrada gratuita",
-      "Fonte: nacaotruck.com.br"
-    ],
-    "link": "https://www.nacaotruck.com.br/noticia/gincana-do-caminhoneiro-chega-a-jundiai-para-a-quinta-etapa-da-temporada-2026",
-    "imagemUrl": "https://www.nacaotruck.com.br/uploads/images/2026/09/gincana-do-caminhoneiro-chega-a-jundiai-para-a-quinta-etapa-da-temporada-2026.jpg",
-    "origem": "robo-eventos",
-    "encontradoEm": "2026-09-28"
-  },
-  {
-    "titulo": "Fenatran 2026 – 25º Salão Internacional do Transporte Rodoviário de Cargas",
-    "data": "2026-11-09",
-    "local": "São Paulo/SP",
-    "detalhes": [
-      "De 09/11/2026 a 13/11/2026",
-      "Local: São Paulo Expo – Rodovia dos Imigrantes, km 1,5, São Paulo/SP",
-      "Mais informações e ingressos no link",
-      "Fonte: fenatran.com.br"
-    ],
-    "link": "https://www.fenatran.com.br/pt-br/visitar.html",
-    "imagemUrl": null,
-    "origem": "robo-eventos",
-    "encontradoEm": "2026-09-28"
-  },
-  {
     "titulo": "Intermodal South America 2027",
     "data": "2027-04-13",
     "local": "São Paulo/SP",
@@ -209,20 +165,6 @@
     "imagemUrl": null,
     "origem": "robo-eventos",
     "encontradoEm": "2026-11-09"
-  },
-  {
-    "titulo": "Copa Truck Petrobras – 9ª Etapa (Brasília)",
-    "data": "2026-11-27",
-    "local": "Brasília/DF",
-    "detalhes": [
-      "De 27/11/2026 a 29/11/2026",
-      "Mais informações e ingressos no link",
-      "Fonte: copatruck.com.br"
-    ],
-    "link": "https://copatruck.com.br",
-    "imagemUrl": null,
-    "origem": "robo-eventos",
-    "encontradoEm": "2026-11-16"
   },
   {
     "titulo": "Fórmula Truck 2027 – 1ª Etapa (Interlagos)",
@@ -340,5 +282,125 @@
     "imagemUrl": "https://gazetadoparana.com.br/storage/images/20260914190219_big_1080x1000_10.webp",
     "origem": "robo-eventos",
     "encontradoEm": "2026-11-30"
+  },
+  {
+    "titulo": "Copa Truck 2027 – 2ª Etapa (Cascavel)",
+    "data": "2027-04-11",
+    "local": "Cascavel/PR",
+    "detalhes": [
+      "Data: 11/04/2027",
+      "Local: Autódromo de Cascavel, Cascavel/PR",
+      "Mais informações e ingressos no link",
+      "Fonte: copatruck.com.br"
+    ],
+    "link": "https://copatruck.com.br/calendario-2026/",
+    "imagemUrl": null,
+    "origem": "robo-eventos",
+    "encontradoEm": "2026-12-28"
+  },
+  {
+    "titulo": "Copa Truck 2027 – 3ª Etapa (Chapecó)",
+    "data": "2027-05-16",
+    "local": "Chapecó/SC",
+    "detalhes": [
+      "Data: 16/05/2027",
+      "Local: Autódromo de Chapecó, Chapecó/SC",
+      "Mais informações e ingressos no link",
+      "Fonte: copatruck.com.br"
+    ],
+    "link": "https://copatruck.com.br/calendario-2026/",
+    "imagemUrl": null,
+    "origem": "robo-eventos",
+    "encontradoEm": "2026-12-28"
+  },
+  {
+    "titulo": "Copa Truck 2027 – 4ª Etapa (Interlagos)",
+    "data": "2027-06-06",
+    "local": "São Paulo/SP",
+    "detalhes": [
+      "Data: 06/06/2027",
+      "Local: Autódromo José Carlos Pace – Interlagos, São Paulo/SP",
+      "Mais informações e ingressos no link",
+      "Fonte: copatruck.com.br"
+    ],
+    "link": "https://copatruck.com.br/calendario-2026/",
+    "imagemUrl": null,
+    "origem": "robo-eventos",
+    "encontradoEm": "2026-12-28"
+  },
+  {
+    "titulo": "Copa Truck 2027 – 5ª Etapa (Cuiabá)",
+    "data": "2027-07-04",
+    "local": "Cuiabá/MT",
+    "detalhes": [
+      "Data: 04/07/2027",
+      "Local: Autódromo de Cuiabá, Cuiabá/MT",
+      "Mais informações e ingressos no link",
+      "Fonte: copatruck.com.br"
+    ],
+    "link": "https://copatruck.com.br/calendario-2026/",
+    "imagemUrl": null,
+    "origem": "robo-eventos",
+    "encontradoEm": "2026-12-28"
+  },
+  {
+    "titulo": "Copa Truck 2027 – 6ª Etapa (Tarumã – Viamão)",
+    "data": "2027-08-22",
+    "local": "Viamão/RS",
+    "detalhes": [
+      "Data: 22/08/2027",
+      "Local: Autódromo Internacional de Tarumã, Viamão/RS",
+      "Mais informações e ingressos no link",
+      "Fonte: copatruck.com.br"
+    ],
+    "link": "https://copatruck.com.br/calendario-2026/",
+    "imagemUrl": null,
+    "origem": "robo-eventos",
+    "encontradoEm": "2026-12-28"
+  },
+  {
+    "titulo": "Copa Truck 2027 – 7ª Etapa (Curvelo)",
+    "data": "2027-09-19",
+    "local": "Curvelo/MG",
+    "detalhes": [
+      "Data: 19/09/2027",
+      "Local: Circuito dos Cristais, Curvelo/MG",
+      "Mais informações e ingressos no link",
+      "Fonte: copatruck.com.br"
+    ],
+    "link": "https://copatruck.com.br/calendario-2026/",
+    "imagemUrl": null,
+    "origem": "robo-eventos",
+    "encontradoEm": "2026-12-28"
+  },
+  {
+    "titulo": "Expo Peças 2027",
+    "data": "2027-10-07",
+    "local": "Goiânia/GO",
+    "detalhes": [
+      "De 07/10/2027 a 09/10/2027",
+      "Local: Centro de Convenções de Goiânia, Goiânia/GO",
+      "Mais informações e ingressos no link",
+      "Fonte: expopecas.com.br"
+    ],
+    "link": "https://www.expopecas.com.br/",
+    "imagemUrl": "https://www.expopecas.com.br/assets/img/banner.webp",
+    "origem": "robo-eventos",
+    "encontradoEm": "2026-12-28"
+  },
+  {
+    "titulo": "Copa Truck 2027 – 8ª Etapa (Londrina)",
+    "data": "2027-10-24",
+    "local": "Londrina/PR",
+    "detalhes": [
+      "Data: 24/10/2027",
+      "Local: Autódromo de Londrina, Londrina/PR",
+      "Mais informações e ingressos no link",
+      "Fonte: copatruck.com.br"
+    ],
+    "link": "https://copatruck.com.br/calendario-2026/",
+    "imagemUrl": null,
+    "origem": "robo-eventos",
+    "encontradoEm": "2026-12-28"
   }
 ]
