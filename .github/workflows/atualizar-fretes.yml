@@ -6,7 +6,8 @@ on:
     branches:
       - main
     paths:
-      - 'scripts/cargas.xlsx'  # dispara automaticamente sempre que essa planilha mudar
+      - 'scripts/cargas.csv'   # 28/12: o padrão agora é CSV · dispara sempre que o arquivo mudar
+      - 'scripts/cargas.xlsx'  # (o antigo continua valendo se não tiver o .csv)
   workflow_dispatch: {}        # permite rodar manualmente pela aba "Actions" do GitHub
 jobs:
   atualizar:
@@ -20,7 +21,7 @@ jobs:
           node-version: '22'
       - name: Instalar dependências
         run: npm ci
-      - name: Importar planilha de fretes
+      - name: Importar planilha de fretes (cargas.csv)
         env:
           FIREBASE_SERVICE_ACCOUNT_BASE64: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_BASE64 }}
         run: node scripts/importar-fretes.cjs 
