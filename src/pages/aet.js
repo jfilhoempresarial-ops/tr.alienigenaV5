@@ -7,10 +7,10 @@ import 'leaflet/dist/leaflet.css';
 const MAX_ARQ = 4;
 const WHATS_TRA = '5588981363953', EMAIL_TRA = 'contato@tralienigena.com.br', PRECO = 'R$ 49,90', PRODUTO = 'aet';
 const HORA_INI = 8, HORA_FIM = 17; // atendimento: 8h às 17h, segunda a sábado · depois das 17h fica pronta até as 10h do próximo dia útil
-const st = { passo: 1, arqs: [], dados: null, carga: '', nf: null, obs: '', de: '', para: '', via: '', mesmoCaminho: true, viaVolta: '', opcoes: null, escolha: 0,
+const st = { passo: 1, arqs: [], dados: null, carga: '', nf: null, obs: '', de: '', para: '', via: '', mesmoCaminho: true, viaVolta: '', ajuste: '', opcoes: null, escolha: 0,
   nome: '', tel: '', email: '', temCadastro: null, login: '', senha: '', pix: null, timer: null, enviado: null, ocupado: '', erro: '' };
 // 💾 28/12: o pedido fica salvo no celular enquanto o cliente preenche (caiu a internet? volta de onde parou) · a senha nunca é salva
-const SALVA = 'tra_aet_rascunho_v1', SALVA_KEYS = ['passo', 'dados', 'carga', 'nf', 'obs', 'de', 'para', 'via', 'mesmoCaminho', 'viaVolta', 'opcoes', 'escolha', 'nome', 'tel', 'email', 'temCadastro', 'login', 'pix'];
+const SALVA = 'tra_aet_rascunho_v1', SALVA_KEYS = ['passo', 'dados', 'carga', 'nf', 'obs', 'de', 'para', 'via', 'mesmoCaminho', 'viaVolta', 'ajuste', 'opcoes', 'escolha', 'nome', 'tel', 'email', 'temCadastro', 'login', 'pix'];
 let restaurado = null, jaCarregou = false;
 function salvar() { if (st.enviado) return; try { const o = { em: Date.now() }; SALVA_KEYS.forEach((k) => { o[k] = st[k]; }); localStorage.setItem(SALVA, JSON.stringify(o)); } catch (e) { try { const o = { em: Date.now() }; SALVA_KEYS.filter((k) => k !== 'opcoes').forEach((k) => { o[k] = st[k]; }); if (o.passo > 3) o.passo = 3; localStorage.setItem(SALVA, JSON.stringify(o)); } catch (e2) { /* sem espaço */ } } }
 function apagarSalvo() { try { localStorage.removeItem(SALVA); } catch (e) { /* ok */ } }
@@ -19,7 +19,7 @@ function carregarSalvo() {
   try { const o = JSON.parse(localStorage.getItem(SALVA) || 'null'); if (!o || Date.now() - (o.em || 0) > 3 * 864e5) return apagarSalvo();
     SALVA_KEYS.forEach((k) => { if (o[k] !== undefined) st[k] = o[k]; }); if (st.passo === 6 && !st.pix) st.passo = 5; restaurado = o.em; } catch (e) { /* ok */ }
 }
-const IDS_SALVA = { 'ae-carga': 'carga', 'ae-obs': 'obs', 'ae-de': 'de', 'ae-para': 'para', 'ae-via': 'via', 'ae-viav': 'viaVolta', 'ae-nome': 'nome', 'ae-tel': 'tel', 'ae-email': 'email', 'ae-login': 'login' };
+const IDS_SALVA = { 'ae-carga': 'carga', 'ae-obs': 'obs', 'ae-de': 'de', 'ae-para': 'para', 'ae-via': 'via', 'ae-viav': 'viaVolta', 'ae-ajuste': 'ajuste', 'ae-nome': 'nome', 'ae-tel': 'tel', 'ae-email': 'email', 'ae-login': 'login' };
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const so = (s) => String(s || '').replace(/\D/g, '');
 
@@ -31,6 +31,7 @@ const CSS = `
 .ae-passos{display:flex;gap:4px;margin:0 0 14px}.ae-passos span{flex:1;height:6px;border-radius:9px;background:#dfe6df}.ae-passos span.on{background:var(--cor-primaria,#1c6e3a)}
 .ae-volta{background:#fff8e1;border:1px solid #f5d27a;border-radius:12px;padding:10px 12px;margin:0 0 12px;font-size:.9rem}.ae-volta button{margin-left:6px;border:0;background:none;color:#b45309;font-weight:700;text-decoration:underline;cursor:pointer;font:inherit}
 .ae-ces{margin:10px 0;padding:10px 12px;background:#ecfdf3;border:1px solid #b7e4c7;border-radius:12px}.ae-ces h3{margin:0 0 6px;font-size:.98rem;color:#14532d}.ae-ces li{margin:4px 0;font-size:.92rem}.ae-ces b{color:#14532d}
+.ae-ajuste{margin:10px 0;padding:10px 12px;background:#fff8e6;border:1px solid #f3d58b;border-radius:12px}.ae-ajuste .ae-btn{margin:8px 0 4px}
 .ae-lmap{height:380px;border-radius:12px;margin:8px 0 4px;z-index:0}.ae-lmap.cheia{position:fixed;inset:0;height:auto;border-radius:0;z-index:9998;margin:0}
 .ae-leg{display:flex;gap:14px;align-items:center;font-size:.85rem;margin-bottom:6px}.ae-leg i{display:inline-block;width:22px;height:6px;border-radius:3px;margin-right:5px;vertical-align:middle}
 .ae-cheia{margin-left:auto;border:1px solid #c9d3c9;background:#fff;border-radius:999px;padding:5px 10px;font:inherit;font-size:.8rem;cursor:pointer}.ae-cheia.fixo{position:fixed;top:12px;right:12px;z-index:9999;font-size:.95rem;font-weight:700}
@@ -154,13 +155,15 @@ function passoCarga(el) {
 function cesHtml(o) {
   const L = o.linhas || []; if (!L.length) return '';
   const blocos = (t) => { const G = []; L.filter((l) => (l.t || 0) === t).forEach((l) => { let u = G[G.length - 1];
-    if (!u || u.rod !== l.rod) { u = { rod: l.rod, cid: u ? [u.cid[u.cid.length - 1]] : [] }; G.push(u); }
+    if (!u || u.rod !== l.rod) { u = { rod: l.rod, cid: [] }; G.push(u); } // 28/12: só as cidades que ficam NA própria CE
     if (u.cid[u.cid.length - 1] !== l.mun) u.cid.push(l.mun); });
-    const H = []; G.filter((g) => g.cid.length > 1 || G.length === 1).forEach((g) => { const u = H[H.length - 1]; if (u && u.rod === g.rod) g.cid.forEach((c) => { if (u.cid[u.cid.length - 1] !== c) u.cid.push(c); }); else H.push(g); }); return H; }; // 28/12: some o pedacinho de 1 cidade só
+    const H = []; G.filter((g, k) => g.cid.length > 1 || k === 0 || k === G.length - 1 || !(G[k - 1] && G[k + 1] && G[k - 1].rod === G[k + 1].rod)).forEach((g) => { const u = H[H.length - 1]; if (u && u.rod === g.rod) g.cid.forEach((c) => { if (u.cid[u.cid.length - 1] !== c) u.cid.push(c); }); else H.push(g); }); return H; }; // 28/12: some o pedacinho de 1 cidade só
   const li = (G) => G.map((g) => `<li><b>${esc(g.rod)}</b>: ${g.cid.map(esc).join(' → ')}</li>`).join('');
   const ida = blocos(0), volta = blocos(1);
-  return `<div class="ae-ces"><h3>🛣️ Rodovias estaduais (CE) do caminho</h3>${st.mesmoCaminho || !volta.length ? `<ul style="margin:0;padding-left:18px">${li(ida)}</ul>${volta.length ? '<div style="font-size:.8rem;color:#555;margin-top:4px">A volta é pelo mesmo caminho.</div>' : ''}`
-    : `<div style="font-size:.85rem;font-weight:700">Ida</div><ul style="margin:0 0 6px;padding-left:18px">${li(ida)}</ul><div style="font-size:.85rem;font-weight:700">Volta</div><ul style="margin:0;padding-left:18px">${li(volta)}</ul>`}</div>`;
+  return `<div class="ae-ces"><h3>🛣️ Rodovias estaduais (CE) do caminho</h3>
+    <div style="font-size:.85rem;font-weight:700">➡️ Ida: ${esc(st.de)} → ${esc(st.para)}</div><ul style="margin:0 0 6px;padding-left:18px">${li(ida)}</ul>
+    ${volta.length ? `<div style="font-size:.85rem;font-weight:700">⬅️ Volta: ${esc(st.para)} → ${esc(st.de)}</div><ul style="margin:0;padding-left:18px">${li(volta)}</ul>` : ''}
+    <div style="font-size:.78rem;color:#555;margin-top:6px">É essa lista completa (ida e volta) que vai pro pedido da AET no Detran.</div></div>`;
 }
 document.addEventListener('click', (e) => { const im = e.target.closest && e.target.closest('img[data-zoom]'); if (im) { e.stopPropagation(); const z = document.createElement('div'); z.className = 'ae-zoom'; z.innerHTML = `<img src="${im.src}" alt="Mapa">`; z.onclick = () => z.remove(); document.body.appendChild(z); } }, true);
 // 🗺️ 28/12 (Júlio): mapa só do trajeto, igual ao Google Maps: verde = ida, azul = volta, só as cidades principais
@@ -203,18 +206,25 @@ function passoTrecho(el) {
         ${(o.brs || []).length ? `<div class="ae-br" style="font-size:.85rem">⚠️ Também passa por BR (em vermelho no mapa): ${o.brs.map(esc).join(' · ')}. Esse pedaço não entra na AET do Detran-CE.</div>` : '<div class="ae-ok">✅ Só rodovias estaduais (CE)</div>'}
         ${(o.avisos || []).map((a) => `<div class="ae-lin">${esc(a)}</div>`).join('')}
         <div class="ae-lin"><b>Ida:</b> ${esc(st.de)} x ${esc(st.para)} · <b>Volta:</b> ${esc(st.para)} x ${esc(st.de)}</div></div>`).join('')}
+      <div class="ae-ajuste"><label>✏️ Quer mudar alguma coisa no caminho? (opcional)</label>
+        <textarea id="ae-ajuste" rows="2" placeholder="Ex.: passar por Itapajé · não passar pela CE-085 · evitar a serra de Aratuba">${esc(st.ajuste)}</textarea>
+        <button class="ae-btn sec" id="ae-atualiza">${st.ocupado === 'rota' ? '⏳ Atualizando o mapa…' : '🔄 Atualizar o mapa'}</button>
+        <div style="font-size:.78rem;color:#555">Pode mudar e atualizar quantas vezes precisar.</div></div>
       <button class="ae-btn" id="ae-p3">✅ O caminho está certo · Continuar ➜</button></div>` : ''}
     <div class="ae-box" style="padding:10px 16px"><button class="ae-btn sec" id="ae-v" style="margin:0">⬅ Voltar</button></div>`;
   desenharMapas(el);
   const ler3 = () => { st.de = el.querySelector('#ae-de').value.trim(); st.para = el.querySelector('#ae-para').value.trim(); st.via = el.querySelector('#ae-via').value.trim(); const vv = el.querySelector('#ae-viav'); if (vv) st.viaVolta = vv.value.trim(); };
   el.querySelector('#ae-mesmo').onchange = (e) => { ler3(); st.mesmoCaminho = e.target.checked; pintar(); };
   el.querySelector('#ae-v').onclick = () => { ler3(); ir(2); };
-  el.querySelector('#ae-mapa').onclick = async () => { ler3(); if (!st.de || !st.para) { st.erro = 'Escreva a cidade de saída e a de chegada.'; return pintar(); }
-    st.ocupado = 'rota'; st.erro = ''; st.opcoes = null; pintar();
-    try { const r = await fetch('/api/aet-servico?acao=rota', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ trechos: trechos() }) }), j = await r.json();
+  const verMapa = async () => { if (st.ocupado === 'rota') return; ler3(); const aj = el.querySelector('#ae-ajuste'); if (aj) st.ajuste = aj.value.trim();
+    if (!st.de || !st.para) { st.erro = 'Escreva a cidade de saída e a de chegada.'; return pintar(); }
+    const tinha = !!st.opcoes; st.ocupado = 'rota'; st.erro = ''; if (!tinha) st.opcoes = null; pintar(); // 28/12: atualiza quantas vezes clicar (o mapa antigo fica até chegar o novo)
+    try { const r = await fetch('/api/aet-servico?acao=rota', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ trechos: trechos(), ajuste: st.ajuste }) }), j = await r.json();
       if (!r.ok) throw new Error(j.erro || 'Não consegui montar a rota.'); st.opcoes = j.opcoes || []; st.escolha = 0; if (!st.opcoes.length) st.erro = 'Não achei o caminho. Confira o nome das cidades.'; }
     catch (e) { st.erro = e.message; }
     st.ocupado = ''; pintar(); };
+  el.querySelector('#ae-mapa').onclick = verMapa;
+  const atz = el.querySelector('#ae-atualiza'); if (atz) atz.onclick = verMapa;
   el.querySelectorAll('[data-op]').forEach((d) => { d.onclick = () => { st.escolha = Number(d.dataset.op); pintar(); }; });
   const p3 = el.querySelector('#ae-p3'); if (p3) p3.onclick = () => ir(4);
 }
@@ -295,7 +305,7 @@ async function conferir(avisar) {
     clearInterval(st.timer); enviando = true;
     const e = document.getElementById('ae-esp'); if (e) e.textContent = '✅ Pagamento confirmado! Enviando o pedido…';
     const pz = prazo(), o = (st.opcoes || [])[st.escolha] || {};
-    const pedido = { nome: st.nome, tel: so(st.tel), email: st.email, temCadastro: !!st.temCadastro, login: st.login, senha: st.temCadastro ? st.senha : '', carga: st.carga, notaFiscal: !!st.nf, obs: st.obs,
+    const pedido = { nome: st.nome, tel: so(st.tel), email: st.email, temCadastro: !!st.temCadastro, login: st.login, senha: st.temCadastro ? st.senha : '', carga: st.carga, notaFiscal: !!st.nf, obs: [st.obs, st.ajuste ? 'Ajuste do caminho: ' + st.ajuste : ''].filter(Boolean).join(' · '),
       dados: st.dados, trechos: trechos(), rota: { nome: o.nome, linhas: o.linhas || [], brs: o.brs || [], km: o.km || 0 }, prazo: pz };
     const r2 = await fetch('/api/aet-servico?acao=enviar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pix: st.pix.id, pedido }) }), j2 = await r2.json();
     enviando = false;
