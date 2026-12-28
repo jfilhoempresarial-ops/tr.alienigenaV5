@@ -2,6 +2,9 @@
 // 1) foto do documento do proprietário (a IA lê) · 2) carga e nota fiscal · 3) trecho de ida e volta no mapa (confere e corrige)
 // 4) contato e acesso ao portal de AET · 5) confere tudo · 6) paga no Pix → o pedido chega pronto no painel da TRA.
 // 🔐 A senha do portal de AET não fica guardada no site nem no celular: vai direto pra TRA e é apagada quando a AET fica pronta (ou em 48 h).
+import L from 'leaflet';
+import 'leaflet/dist/leaflet.css';
+const MAX_ARQ = 4;
 const WHATS_TRA = '5588981363953', EMAIL_TRA = 'contato@tralienigena.com.br', PRECO = 'R$ 49,90', PRODUTO = 'aet';
 const HORA_INI = 8, HORA_FIM = 17; // atendimento: 8h às 17h, segunda a sábado · depois das 17h fica pronta até as 10h do próximo dia útil
 const st = { passo: 1, arqs: [], dados: null, carga: '', nf: null, obs: '', de: '', para: '', via: '', mesmoCaminho: true, viaVolta: '', opcoes: null, escolha: 0,
@@ -28,6 +31,10 @@ const CSS = `
 .ae-passos{display:flex;gap:4px;margin:0 0 14px}.ae-passos span{flex:1;height:6px;border-radius:9px;background:#dfe6df}.ae-passos span.on{background:var(--cor-primaria,#1c6e3a)}
 .ae-volta{background:#fff8e1;border:1px solid #f5d27a;border-radius:12px;padding:10px 12px;margin:0 0 12px;font-size:.9rem}.ae-volta button{margin-left:6px;border:0;background:none;color:#b45309;font-weight:700;text-decoration:underline;cursor:pointer;font:inherit}
 .ae-ces{margin:10px 0;padding:10px 12px;background:#ecfdf3;border:1px solid #b7e4c7;border-radius:12px}.ae-ces h3{margin:0 0 6px;font-size:.98rem;color:#14532d}.ae-ces li{margin:4px 0;font-size:.92rem}.ae-ces b{color:#14532d}
+.ae-lmap{height:380px;border-radius:12px;margin:8px 0 4px;z-index:0}.ae-lmap.cheia{position:fixed;inset:0;height:auto;border-radius:0;z-index:9998;margin:0}
+.ae-leg{display:flex;gap:14px;align-items:center;font-size:.85rem;margin-bottom:6px}.ae-leg i{display:inline-block;width:22px;height:6px;border-radius:3px;margin-right:5px;vertical-align:middle}
+.ae-cheia{margin-left:auto;border:1px solid #c9d3c9;background:#fff;border-radius:999px;padding:5px 10px;font:inherit;font-size:.8rem;cursor:pointer}.ae-cheia.fixo{position:fixed;top:12px;right:12px;z-index:9999;font-size:.95rem;font-weight:700}
+.ae-tip{background:rgba(255,255,255,.92);border:0;box-shadow:0 1px 3px rgba(0,0,0,.3);font-weight:700;font-size:11px;padding:2px 6px;color:#14532d}
 .ae-mapa-img{width:100%;height:auto;border-radius:12px;display:block;cursor:zoom-in}.ae-zoom{position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:9999;display:flex;align-items:center;justify-content:center;padding:8px}.ae-zoom img{max-width:100%;max-height:100%;border-radius:8px}
 .ae-box{background:#fff;border-radius:14px;padding:16px;margin-bottom:14px;box-shadow:0 1px 4px rgba(0,0,0,.08)}
 .ae-box h2{font-size:1.1rem;margin:0 0 10px}
@@ -84,15 +91,21 @@ const CAMPOS_V = [['placa', 'Placa do caminhão / cavalo'], ['carreta', 'Placa d
 function passoDoc(el) {
   const d = st.dados;
   el.innerHTML = `<div class="ae-box"><h2>1. Documento do veículo (do proprietário)</h2>
-    <p style="margin:0 0 8px">Tire uma foto bem nítida do <b>documento do veículo (CRLV)</b> ou mande o arquivo. Tem carreta? Mande o documento dela também.</p>
-    <div class="ae-arqs"><label>📷 Tirar foto<input type="file" class="ae-arq" accept="image/*" capture="environment"></label><label>📁 Escolher foto ou PDF<input type="file" class="ae-arq" accept="image/*,application/pdf"></label></div>
+    <p style="margin:0 0 8px">Mande <b>um ou mais documentos</b> (até ${MAX_ARQ}), em foto ou PDF:</p>
+    <ul style="margin:0 0 8px;padding-left:20px;font-size:.92rem"><li>📄 documento do <b>caminhão</b> (CRLV)</li><li>📄 documento da <b>carreta</b> (CRLV), se tiver</li><li>📋 a <b>AET antiga</b>, se já tiver uma</li></ul>
+    <p style="margin:0 0 8px;font-size:.85rem;color:#555">Pode mandar só um, dois ou todos: quanto mais documento, mais certinho a gente preenche.</p>
+    ${st.arqs.length < MAX_ARQ ? `<div class="ae-arqs"><label>📷 Tirar foto<input type="file" class="ae-arq" accept="image/*" capture="environment"></label><label>📁 Escolher fotos ou PDF<input type="file" class="ae-arq" accept="image/*,application/pdf" multiple></label></div>` : `<div class="ae-lin">✅ Já são ${MAX_ARQ} documentos (o máximo). Pra trocar, toque em "tirar".</div>`}
     ${st.arqs.length ? `<div class="ae-ok">${st.arqs.map((a, i) => `✅ ${esc(a.nome)} <a href="#" data-tira="${i}" style="color:#b3261e">tirar</a>`).join('<br>')}</div>` : ''}
-    <button class="ae-btn" id="ae-ler" ${st.arqs.length ? '' : 'disabled'}>${st.ocupado === 'ler' ? '⏳ Lendo o documento… (uns 20 segundos)' : '🔎 Ler o documento'}</button>
+    <button class="ae-btn" id="ae-ler" ${st.arqs.length ? '' : 'disabled'}>${st.ocupado === 'ler' ? (st.arqs.length > 1 ? '⏳ Lendo os documentos… (uns 30 segundos)' : '⏳ Lendo o documento… (uns 20 segundos)') : (st.arqs.length > 1 ? '🔎 Ler os ' + st.arqs.length + ' documentos' : '🔎 Ler o documento')}</button>
     ${erroHtml()}</div>
     ${d ? `<div class="ae-box"><h2>Confira os dados do veículo</h2><p style="margin:0 0 6px;font-size:.88rem">A leitura é automática: corrija o que estiver errado.</p><div class="ae-dois">
       ${CAMPOS_V.map(([k, t]) => `<div><label>${t}</label><input type="text" data-d="${k}" value="${esc(d[k] || '')}"></div>`).join('')}</div>
       <button class="ae-btn" id="ae-p1">Continuar ➜</button></div>` : ''}`;
-  el.querySelectorAll('.ae-arq').forEach((i) => { i.onchange = async () => { const f = i.files[0]; if (!f) return; try { st.arqs = st.arqs.slice(0, 1).concat([await arquivo(f)]); st.erro = ''; } catch (e) { st.erro = e.message; } pintar(); }; });
+  el.querySelectorAll('.ae-arq').forEach((i) => { i.onchange = async () => { const fs = Array.from(i.files || []); if (!fs.length) return; st.erro = '';
+    for (const f of fs) { if (st.arqs.length >= MAX_ARQ) { st.erro = 'No máximo ' + MAX_ARQ + ' documentos.'; break; }
+      try { const a = await arquivo(f); const tot = st.arqs.reduce((n, x) => n + x.base64.length, 0) + a.base64.length;
+        if (tot > 4.2e6) { st.erro = 'Os arquivos ficaram grandes demais juntos. Mande FOTO no lugar do PDF.'; break; } st.arqs.push(a); } catch (e) { st.erro = e.message; } }
+    pintar(); }; }); // 28/12: até 4 documentos (CRLV do caminhão, da carreta, AET antiga…)
   el.querySelectorAll('[data-tira]').forEach((a) => { a.onclick = (e) => { e.preventDefault(); st.arqs.splice(Number(a.dataset.tira), 1); pintar(); }; });
   const bl = el.querySelector('#ae-ler'); if (bl) bl.onclick = ler;
   el.querySelectorAll('[data-d]').forEach((i) => { i.oninput = () => { st.dados[i.dataset.d] = i.value; }; });
@@ -142,13 +155,37 @@ function cesHtml(o) {
   const L = o.linhas || []; if (!L.length) return '';
   const blocos = (t) => { const G = []; L.filter((l) => (l.t || 0) === t).forEach((l) => { let u = G[G.length - 1];
     if (!u || u.rod !== l.rod) { u = { rod: l.rod, cid: u ? [u.cid[u.cid.length - 1]] : [] }; G.push(u); }
-    if (u.cid[u.cid.length - 1] !== l.mun) u.cid.push(l.mun); }); return G; };
+    if (u.cid[u.cid.length - 1] !== l.mun) u.cid.push(l.mun); });
+    const H = []; G.filter((g) => g.cid.length > 1 || G.length === 1).forEach((g) => { const u = H[H.length - 1]; if (u && u.rod === g.rod) g.cid.forEach((c) => { if (u.cid[u.cid.length - 1] !== c) u.cid.push(c); }); else H.push(g); }); return H; }; // 28/12: some o pedacinho de 1 cidade só
   const li = (G) => G.map((g) => `<li><b>${esc(g.rod)}</b>: ${g.cid.map(esc).join(' → ')}</li>`).join('');
   const ida = blocos(0), volta = blocos(1);
   return `<div class="ae-ces"><h3>🛣️ Rodovias estaduais (CE) do caminho</h3>${st.mesmoCaminho || !volta.length ? `<ul style="margin:0;padding-left:18px">${li(ida)}</ul>${volta.length ? '<div style="font-size:.8rem;color:#555;margin-top:4px">A volta é pelo mesmo caminho.</div>' : ''}`
     : `<div style="font-size:.85rem;font-weight:700">Ida</div><ul style="margin:0 0 6px;padding-left:18px">${li(ida)}</ul><div style="font-size:.85rem;font-weight:700">Volta</div><ul style="margin:0;padding-left:18px">${li(volta)}</ul>`}</div>`;
 }
 document.addEventListener('click', (e) => { const im = e.target.closest && e.target.closest('img[data-zoom]'); if (im) { e.stopPropagation(); const z = document.createElement('div'); z.className = 'ae-zoom'; z.innerHTML = `<img src="${im.src}" alt="Mapa">`; z.onclick = () => z.remove(); document.body.appendChild(z); } }, true);
+// 🗺️ 28/12 (Júlio): mapa só do trajeto, igual ao Google Maps: verde = ida, azul = volta, só as cidades principais
+function decodPl(str) { const pts = []; let i = 0, lat = 0, lng = 0;
+  while (i < str.length) { for (const k of [0, 1]) { let b, sh = 0, r = 0; do { b = str.charCodeAt(i++) - 63; r |= (b & 31) << sh; sh += 5; } while (b >= 32); const d = (r & 1) ? ~(r >> 1) : (r >> 1); if (k === 0) lat += d; else lng += d; } pts.push([lat / 1e5, lng / 1e5]); }
+  return pts; }
+const MAPAS = [];
+function desenharMapas(el) {
+  MAPAS.splice(0).forEach((m) => { try { m.remove(); } catch (e) { /* ok */ } });
+  el.querySelectorAll('[data-lmap]').forEach((box) => { const o = (st.opcoes || [])[Number(box.dataset.lmap)]; if (!o) return;
+    ['click', 'touchstart', 'mousedown'].forEach((ev) => box.addEventListener(ev, (e) => e.stopPropagation()));
+    const m = L.map(box, { zoomControl: true, attributionControl: true, scrollWheelZoom: false, tap: true }); MAPAS.push(m);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; OpenStreetMap', maxZoom: 18 }).addTo(m);
+    const linhas = []; (o.pls || []).forEach((pl, i) => { if (!pl) return; const p = decodPl(pl);
+      linhas.push(L.polyline(p, i ? { color: '#1565c0', weight: 4, opacity: 0.95, dashArray: '8 8' } : { color: '#17803a', weight: 8, opacity: 0.85 }).addTo(m)); });
+    (o.pontos || []).forEach((c, k, A) => { const ponta = k === 0 || k === A.length - 1;
+      L.circleMarker([c.lat, c.lng], { radius: ponta ? 8 : 6, color: '#fff', weight: 2, fillColor: ponta ? '#111' : (c.t ? '#1565c0' : '#17803a'), fillOpacity: 1 }).addTo(m)
+        .bindTooltip(c.mun, { permanent: true, direction: k % 2 ? 'bottom' : 'top', className: 'ae-tip', offset: [0, k % 2 ? 6 : -6] }); });
+    const g = L.featureGroup(linhas); if (linhas.length) m.fitBounds(g.getBounds(), { padding: [24, 24] });
+    setTimeout(() => { m.invalidateSize(); if (linhas.length) m.fitBounds(g.getBounds(), { padding: [24, 24] }); }, 120);
+  });
+  el.querySelectorAll('[data-cheia]').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); const box = el.querySelector('[data-lmap="' + b.dataset.cheia + '"]'); if (!box) return;
+    const on = box.classList.toggle('cheia'); b.textContent = on ? '✕ Fechar' : '⛶ Tela cheia'; if (on) b.classList.add('fixo'); else b.classList.remove('fixo');
+    const m = MAPAS[Number(b.dataset.cheia)]; setTimeout(() => { if (m) { m.invalidateSize(); const ls = []; m.eachLayer((l) => { if (l instanceof L.Polyline) ls.push(l); }); if (ls.length) m.fitBounds(L.featureGroup(ls).getBounds(), { padding: [24, 24] }); } }, 150); }; });
+}
 function trechos() { return [{ de: st.de, para: st.para, via: st.via }, { de: st.para, para: st.de, via: st.mesmoCaminho ? st.via : st.viaVolta, inv: !!st.mesmoCaminho }]; } // 28/12: texto livre; a volta pelo mesmo caminho é invertida no painel
 function passoTrecho(el) {
   const O = st.opcoes;
@@ -161,12 +198,14 @@ function passoTrecho(el) {
     ${O ? `<div class="ae-box"><h2>Confira o caminho</h2><p style="margin:0;font-size:.88rem">Toque na opção que você vai fazer. Não é por aí? Mude as cidades em "passando por" e toque em <b>Ver no mapa</b> de novo.</p>
       ${O.map((o, i) => `<div class="ae-op ${st.escolha === i ? 'on' : ''}" data-op="${i}"><b>${st.escolha === i ? '🔘' : '⚪'} ${esc(o.nome)}</b> · ${Math.round(o.km || 0)} km (ida e volta)
         ${cesHtml(o)}
-        ${o.mapa ? `<img class="ae-mapa-img" data-zoom="1" src="${o.mapa}" alt="Mapa da rota"><div style="font-size:.78rem;color:#666;text-align:center;margin-top:4px">🔎 Toque no mapa pra ver maior</div>` : ''}
+        ${(o.pls || []).some(Boolean) ? `<div class="ae-lmap" data-lmap="${i}"></div><div class="ae-leg"><span><i style="background:#17803a"></i>Ida</span><span><i style="background:#1565c0"></i>Volta</span><button type="button" class="ae-cheia" data-cheia="${i}">⛶ Tela cheia</button></div>`
+          : o.mapa ? `<img class="ae-mapa-img" data-zoom="1" src="${o.mapa}" alt="Mapa da rota"><div style="font-size:.78rem;color:#666;text-align:center;margin-top:4px">🔎 Toque no mapa pra ver maior</div>` : ''}
         ${(o.brs || []).length ? `<div class="ae-br" style="font-size:.85rem">⚠️ Também passa por BR (em vermelho no mapa): ${o.brs.map(esc).join(' · ')}. Esse pedaço não entra na AET do Detran-CE.</div>` : '<div class="ae-ok">✅ Só rodovias estaduais (CE)</div>'}
         ${(o.avisos || []).map((a) => `<div class="ae-lin">${esc(a)}</div>`).join('')}
         <div class="ae-lin"><b>Ida:</b> ${esc(st.de)} x ${esc(st.para)} · <b>Volta:</b> ${esc(st.para)} x ${esc(st.de)}</div></div>`).join('')}
       <button class="ae-btn" id="ae-p3">✅ O caminho está certo · Continuar ➜</button></div>` : ''}
     <div class="ae-box" style="padding:10px 16px"><button class="ae-btn sec" id="ae-v" style="margin:0">⬅ Voltar</button></div>`;
+  desenharMapas(el);
   const ler3 = () => { st.de = el.querySelector('#ae-de').value.trim(); st.para = el.querySelector('#ae-para').value.trim(); st.via = el.querySelector('#ae-via').value.trim(); const vv = el.querySelector('#ae-viav'); if (vv) st.viaVolta = vv.value.trim(); };
   el.querySelector('#ae-mesmo').onchange = (e) => { ler3(); st.mesmoCaminho = e.target.checked; pintar(); };
   el.querySelector('#ae-v').onclick = () => { ler3(); ir(2); };
