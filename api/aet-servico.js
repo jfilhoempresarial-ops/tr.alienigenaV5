@@ -23,7 +23,7 @@ export default async function handler(req, res) {
       return responder(res, 200, { dados: d });
     }
     if (acao === 'rota') {
-      const trechos = (Array.isArray(b.trechos) ? b.trechos : []).slice(0, 6).map((t) => ({ de: String(t.de || '').slice(0, 50), para: String(t.para || '').slice(0, 50), via: String(t.via || '').slice(0, 80) }));
+      const trechos = (Array.isArray(b.trechos) ? b.trechos : []).slice(0, 6).map((t) => ({ de: String(t.de || '').slice(0, 50), para: String(t.para || '').slice(0, 50), via: String(t.via || '').slice(0, 300), inv: !!t.inv }));
       const r = await painel({ tipo: 'aet_rota', trechos, evitar: String(b.evitar || '').slice(0, 120) });
       if (!r.ok) return responder(res, 502, { erro: r.erro || 'Não consegui montar a rota. Confira o nome das cidades.' });
       return responder(res, 200, { opcoes: r.opcoes || [] });
