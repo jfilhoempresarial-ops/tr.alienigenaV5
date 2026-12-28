@@ -203,6 +203,7 @@ function passoTrecho(el) {
       ${st.plano.resumo ? `<p style="margin:0 0 8px;font-size:.9rem">${esc(st.plano.resumo)}</p>` : ''}
       <div style="font-weight:700;font-size:.9rem">➡️ Ida</div><div class="ae-rot">${st.plano.ida.map(esc).join(' → ')}</div>
       <div style="font-weight:700;font-size:.9rem;margin-top:6px">⬅️ Volta</div><div class="ae-rot">${st.plano.volta.map(esc).join(' → ')}</div>
+      ${(st.plano.rodovias || []).length ? `<div style="margin-top:6px;font-size:.9rem">🛣️ Rodovias que você pediu: <b>${st.plano.rodovias.map(esc).join(', ')}</b></div>` : ''}
       ${(st.plano.evitar || []).length ? `<div style="margin-top:6px;font-size:.9rem">🚫 Sem passar por: <b>${st.plano.evitar.map(esc).join(', ')}</b></div>` : ''}
       <button class="ae-btn" id="ae-plano-ok">✅ Isso mesmo · ver no mapa</button><button class="ae-btn sec" id="ae-plano-no">✏️ Não, vou corrigir o texto</button></div>` : ''}
     ${O ? `<div class="ae-box"><h2>Confira o caminho</h2><p style="margin:0;font-size:.88rem">Toque na opção que você vai fazer. Não é por aí? Mude as informações adicionais e toque em <b>Ver no mapa</b> de novo.</p>
@@ -238,7 +239,7 @@ function passoTrecho(el) {
     if (st.plano && !st.plano.pendente && st.plano.chave === chaveTxt()) return montar(); // já confirmou esse texto
     st.ocupado = 'entender'; st.erro = ''; pintar(); // 28/12 (Júlio): antes do mapa, mostra o que entendeu e pergunta se está certo
     try { const r = await fetch('/api/aet-servico?acao=entender', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ de: st.de, para: st.para, via: st.via, viaVolta: st.viaVolta, mesmo: st.mesmoCaminho, ajuste: st.ajuste }) }), j = await r.json();
-      if (!r.ok) throw new Error(j.erro || 'Não consegui entender o trecho.'); st.plano = { ida: j.ida || [], volta: j.volta || [], evitar: j.evitar || [], resumo: j.resumo || '', chave: chaveTxt(), pendente: true }; }
+      if (!r.ok) throw new Error(j.erro || 'Não consegui entender o trecho.'); st.plano = { ida: j.ida || [], volta: j.volta || [], evitar: j.evitar || [], rodovias: j.rodovias || [], resumo: j.resumo || '', chave: chaveTxt(), pendente: true }; }
     catch (e) { st.erro = e.message; }
     st.ocupado = ''; pintar(); const bx = document.querySelector('.ae-entendi'); if (bx) bx.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
   const pOk = el.querySelector('#ae-plano-ok'); if (pOk) pOk.onclick = () => { st.plano.pendente = false; montar(); };
