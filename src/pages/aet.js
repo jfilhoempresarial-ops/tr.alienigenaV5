@@ -7,7 +7,7 @@ import 'leaflet/dist/leaflet.css';
 const MAX_ARQ = 4;
 const WHATS_TRA = '5588981363953', EMAIL_TRA = 'contato@tralienigena.com.br', PRECO = 'R$ 49,90', PRODUTO = 'aet';
 const HORA_INI = 8, HORA_FIM = 17; // atendimento: 8h às 17h, segunda a sábado · depois das 17h fica pronta até as 10h do próximo dia útil
-const st = { passo: 1, arqs: [], dados: null, carga: '', nf: null, obs: '', de: '', para: '', via: '', mesmoCaminho: true, viaVolta: '', ajuste: '', plano: null, opcoes: null, escolha: 0,
+const st = { passo: 1, arqs: [], dados: null, carga: '', nf: null, obs: '', de: '', para: '', via: '', mesmoCaminho: true, viaVolta: '', ajuste: '', plano: null, duvidas: [], opcoes: null, escolha: 0,
   nome: '', tel: '', email: '', temCadastro: null, login: '', senha: '', pix: null, timer: null, enviado: null, ocupado: '', erro: '' };
 // 💾 28/12: o pedido fica salvo no celular enquanto o cliente preenche (caiu a internet? volta de onde parou) · a senha nunca é salva
 const SALVA = 'tra_aet_rascunho_v1', SALVA_KEYS = ['passo', 'dados', 'carga', 'nf', 'obs', 'de', 'para', 'via', 'mesmoCaminho', 'viaVolta', 'ajuste', 'plano', 'opcoes', 'escolha', 'nome', 'tel', 'email', 'temCadastro', 'login', 'pix'];
@@ -32,6 +32,7 @@ const CSS = `
 .ae-volta{background:#fff8e1;border:1px solid #f5d27a;border-radius:12px;padding:10px 12px;margin:0 0 12px;font-size:.9rem}.ae-volta button{margin-left:6px;border:0;background:none;color:#b45309;font-weight:700;text-decoration:underline;cursor:pointer;font:inherit}
 .ae-ces{margin:10px 0;padding:10px 12px;background:#ecfdf3;border:1px solid #b7e4c7;border-radius:12px}.ae-ces h3{margin:0 0 6px;font-size:.98rem;color:#14532d}.ae-ces li{margin:4px 0;font-size:.92rem}.ae-ces b{color:#14532d}
 .ae-entendi{border:2px solid #f3d58b;background:#fffbeb}.ae-rot{font-size:.95rem;line-height:1.5;margin:2px 0 4px}
+.ae-duv{margin:10px 0;padding:10px 12px;background:#eef6ff;border:1px solid #bcd7f5;border-radius:12px}.ae-duv .ae-btn{margin:8px 0 4px}.ae-duv-p{font-weight:700;font-size:.9rem;margin-top:6px}.ae-duv-r{font-size:.92rem;margin:2px 0 6px;white-space:pre-wrap}
 .ae-ajuste{margin:10px 0;padding:10px 12px;background:#fff8e6;border:1px solid #f3d58b;border-radius:12px}.ae-ajuste .ae-btn{margin:8px 0 4px}
 .ae-lmap{height:380px;border-radius:12px;margin:8px 0 4px;z-index:0}.ae-lmap.cheia{position:fixed;inset:0;height:auto;border-radius:0;z-index:9998;margin:0}
 .ae-leg{display:flex;gap:14px;align-items:center;font-size:.85rem;margin-bottom:6px}.ae-leg i{display:inline-block;width:22px;height:6px;border-radius:3px;margin-right:5px;vertical-align:middle}
@@ -214,10 +215,11 @@ function passoTrecho(el) {
         ${(o.brs || []).length ? `<div class="ae-br" style="font-size:.85rem">⚠️ Também passa por BR (em vermelho no mapa): ${o.brs.map(esc).join(' · ')}. Esse pedaço não entra na AET do Detran-CE.</div>` : '<div class="ae-ok">✅ Só rodovias estaduais (CE)</div>'}
         ${(o.avisos || []).map((a) => `<div class="ae-lin">${esc(a)}</div>`).join('')}
         <div class="ae-lin"><b>Ida:</b> ${esc(st.de)} x ${esc(st.para)} · <b>Volta:</b> ${esc(st.para)} x ${esc(st.de)}</div></div>`).join('')}
-      <div class="ae-ajuste"><label>✏️ Quer mudar alguma coisa no caminho? (opcional)</label>
-        <textarea id="ae-ajuste" rows="2" placeholder="Ex.: passar por Itapajé · não passar pela CE-085 · evitar a serra de Aratuba">${esc(st.ajuste)}</textarea>
-        <button class="ae-btn sec" id="ae-atualiza">${st.ocupado === 'rota' ? '⏳ Atualizando o mapa…' : '🔄 Atualizar o mapa'}</button>
-        <div style="font-size:.78rem;color:#555">Pode mudar e atualizar quantas vezes precisar.</div></div>
+      <div class="ae-duv"><label>💬 Converse sobre o caminho</label>
+        <div style="font-size:.8rem;color:#555;margin-bottom:4px">Tire dúvida ou peça mudança (ex.: "de Itapipoca pra Fortaleza é pela CE-085?" · "faz a ida pela CE-085" · "tira Santana do Acaraú"). Quando for mudança, o mapa se ajusta sozinho.</div>
+        ${(st.duvidas || []).map((d) => `<div class="ae-duv-p">🙋 ${esc(d.p)}</div><div class="ae-duv-r">${d.r ? '👽 ' + esc(d.r) : '⏳ Pensando…'}</div>`).join('')}
+        <textarea id="ae-duv" rows="2" placeholder="Escreva aqui…"></textarea>
+        <button class="ae-btn" id="ae-perguntar">${st.ocupado === 'duvida' ? '⏳ Respondendo…' : st.ocupado === 'rota' ? '⏳ Ajustando o mapa…' : '💬 Enviar'}</button></div>
       <button class="ae-btn" id="ae-p3">✅ O caminho está certo · Continuar ➜</button></div>` : ''}
     <div class="ae-box" style="padding:10px 16px"><button class="ae-btn sec" id="ae-v" style="margin:0">⬅ Voltar</button></div>`;
   desenharMapas(el);
@@ -230,10 +232,10 @@ function passoTrecho(el) {
     const tr = P ? [{ de: st.de, para: st.para, cidades: P.ida.slice(1, -1) }, { de: st.para, para: st.de, cidades: P.volta.slice(1, -1) }] : trechos();
     const tinha = !!st.opcoes; st.ocupado = 'rota'; st.erro = ''; if (!tinha) st.opcoes = null; pintar();
     try { const r = await fetch('/api/aet-servico?acao=rota', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ trechos: tr, ajuste: P ? '' : st.ajuste, evitar: P ? (P.evitar || []).join('; ') : '' }) }), j = await r.json();
-      if (!r.ok) throw new Error(j.erro || 'Não consegui montar a rota.'); st.opcoes = j.opcoes || []; st.escolha = 0; if (!st.opcoes.length) st.erro = 'Não achei o caminho. Confira o nome das cidades.'; }
+      if (!r.ok) throw new Error(j.erro || 'Não consegui montar a rota.'); st.opcoes = j.opcoes || []; st.escolha = 0; st.duvidas = []; if (!st.opcoes.length) st.erro = 'Não achei o caminho. Confira o nome das cidades.'; }
     catch (e) { st.erro = e.message; }
     st.ocupado = ''; pintar(); };
-  const verMapa = async () => { if (st.ocupado) return; ler3(); const aj = el.querySelector('#ae-ajuste'); if (aj) st.ajuste = aj.value.trim();
+  const verMapa = async () => { if (st.ocupado) return; ler3(); st.ajuste = ''; // 28/12: os ajustes agora são pela conversa
     if (!st.de || !st.para) { st.erro = 'Escreva a cidade de saída e a de chegada.'; return pintar(); }
     if (!(st.via || st.viaVolta || st.ajuste)) { st.plano = null; return montar(); }
     if (st.plano && !st.plano.pendente && st.plano.chave === chaveTxt()) return montar(); // já confirmou esse texto
@@ -242,6 +244,20 @@ function passoTrecho(el) {
       if (!r.ok) throw new Error(j.erro || 'Não consegui entender o trecho.'); st.plano = { ida: j.ida || [], volta: j.volta || [], evitar: j.evitar || [], rodovias: j.rodovias || [], resumo: j.resumo || '', chave: chaveTxt(), pendente: true }; }
     catch (e) { st.erro = e.message; }
     st.ocupado = ''; pintar(); const bx = document.querySelector('.ae-entendi'); if (bx) bx.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+  const bPerg = el.querySelector('#ae-perguntar'); if (bPerg) bPerg.onclick = async () => { const tx = el.querySelector('#ae-duv'), q = tx ? tx.value.trim() : ''; if (!q || st.ocupado) return;
+    const o = (st.opcoes || [])[st.escolha] || {}, d = { p: q, r: '' }; st.duvidas = (st.duvidas || []).concat([d]).slice(-8); st.ocupado = 'duvida'; pintar();
+    const P = st.plano && st.plano.ida ? st.plano : { ida: [st.de, st.para], volta: [st.para, st.de], evitar: [] };
+    let j = null;
+    try { const r = await fetch('/api/aet-servico?acao=conversa', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mensagem: q, de: st.de, para: st.para, plano: P,
+        opcao: { km: o.km, brs: o.brs, linhas: o.linhas }, historico: st.duvidas.filter((x) => x.r).map((x) => ({ p: x.p, r: x.r })) }) }); j = await r.json();
+      d.r = r.ok ? (j.resposta || 'Certo.') : ('⚠️ ' + (j.erro || 'Não consegui responder agora.')); if (!r.ok) j = null; }
+    catch (e) { d.r = '⚠️ Sem conexão. Tente de novo.'; }
+    st.ocupado = '';
+    if (j && j.mudar && (j.ida || []).length > 1) { // pediu mudança: o roteiro novo já vale (sem perguntar de novo) e o mapa se refaz
+      st.plano = { ida: j.ida, volta: j.volta || j.ida.slice().reverse(), evitar: j.evitar || [], rodovias: (st.plano && st.plano.rodovias) || [], resumo: '', chave: chaveTxt(), pendente: false };
+      d.r += ' 🗺️ Mapa atualizado.'; await montar(); }
+    else pintar();
+    const bx = document.querySelector('.ae-duv'); if (bx) bx.scrollIntoView({ behavior: 'smooth', block: 'center' }); };
   const pOk = el.querySelector('#ae-plano-ok'); if (pOk) pOk.onclick = () => { st.plano.pendente = false; montar(); };
   const pNo = el.querySelector('#ae-plano-no'); if (pNo) pNo.onclick = () => { st.plano = null; pintar(); const t = document.getElementById('ae-via'); if (t) { t.scrollIntoView({ behavior: 'smooth', block: 'center' }); t.focus(); } };
   el.querySelector('#ae-mapa').onclick = verMapa;
@@ -256,7 +272,7 @@ function passoContato(el) {
     <label>Seu nome</label><input type="text" id="ae-nome" value="${esc(st.nome)}">
     <div class="ae-dois"><div><label>WhatsApp</label><input type="tel" id="ae-tel" placeholder="(88) 9 9999-9999" value="${esc(st.tel)}"></div><div><label>E-mail (recebe a AET)</label><input type="email" id="ae-email" value="${esc(st.email)}"></div></div>
     <label>Você já tem cadastro no portal de AET do Detran-CE?</label><div class="ae-sn"><button data-cad="1" class="${st.temCadastro === true ? 'on' : ''}">✅ Tenho</button><button data-cad="0" class="${st.temCadastro === false ? 'on' : ''}">❌ Não tenho</button></div>
-    ${st.temCadastro === true ? `<label>Login do portal de AET (e-mail)</label><input type="email" id="ae-login" value="${esc(st.login)}">
+    ${st.temCadastro === true ? `<label>Login do portal de AET (CPF ou CNPJ)</label><input type="text" inputmode="numeric" id="ae-login" placeholder="000.000.000-00" value="${esc(st.login)}">
       <label>Senha do portal de AET</label><input type="password" id="ae-senha" autocomplete="off" value="${esc(st.senha)}">
       <label style="display:flex;gap:8px;align-items:center;font-weight:500"><input type="checkbox" id="ae-vsenha"> mostrar a senha</label>
       <div class="ae-dica">🔐 A senha serve só pra entrarmos no portal de AET e fazer a sua autorização. Ela <b>não fica guardada no site</b> e é apagada quando a AET fica pronta. Depois, recomendamos trocar a senha.</div>` : ''}
@@ -264,7 +280,7 @@ function passoContato(el) {
     ${erroHtml()}<button class="ae-btn" id="ae-p4">Continuar ➜</button><button class="ae-btn sec" id="ae-v">⬅ Voltar</button></div>`;
   const ler4 = () => { st.nome = el.querySelector('#ae-nome').value.trim(); st.tel = el.querySelector('#ae-tel').value.trim(); st.email = el.querySelector('#ae-email').value.trim();
     const l = el.querySelector('#ae-login'), s = el.querySelector('#ae-senha'); if (l) st.login = l.value.trim(); if (s) st.senha = s.value; };
-  el.querySelectorAll('[data-cad]').forEach((b) => { b.onclick = () => { ler4(); st.temCadastro = b.dataset.cad === '1'; if (st.temCadastro && !st.login) st.login = st.email; pintar(); }; });
+  el.querySelectorAll('[data-cad]').forEach((b) => { b.onclick = () => { ler4(); st.temCadastro = b.dataset.cad === '1'; if (st.temCadastro && (!st.login || /@/.test(st.login))) st.login = (st.dados && st.dados.proprietarioDoc) || ''; /* 28/12: o login do portal é o CPF/CNPJ */ pintar(); }; });
   const vs = el.querySelector('#ae-vsenha'); if (vs) vs.onchange = () => { el.querySelector('#ae-senha').type = vs.checked ? 'text' : 'password'; };
   el.querySelector('#ae-v').onclick = () => { ler4(); ir(3); };
   el.querySelector('#ae-p4').onclick = () => { ler4();
@@ -272,7 +288,8 @@ function passoContato(el) {
     if (so(st.tel).length < 10) { st.erro = 'Escreva o WhatsApp com DDD.'; return pintar(); }
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(st.email)) { st.erro = 'Escreva um e-mail válido (é pra onde vai a AET).'; return pintar(); }
     if (st.temCadastro == null) { st.erro = 'Responda se já tem cadastro no portal de AET.'; return pintar(); }
-    if (st.temCadastro && (!st.login || !st.senha)) { st.erro = 'Escreva o login e a senha do portal de AET.'; return pintar(); }
+    if (st.temCadastro && (!st.login || !st.senha)) { st.erro = 'Escreva o CPF/CNPJ e a senha do portal de AET.'; return pintar(); }
+    if (st.temCadastro && !/^\d{11}$|^\d{14}$/.test(st.login.replace(/\D/g, ''))) { st.erro = 'O login do portal de AET é o CPF (11 números) ou o CNPJ (14 números), não o e-mail.'; return pintar(); }
     ir(5); };
 }
 
@@ -289,7 +306,7 @@ function passoConferir(el) {
     ${L('Placa', d.placa)}${d.carreta ? L('Carreta', d.carreta) : ''}${L('Veículo', [d.veiculo, d.ano].filter(Boolean).join(' '))}${L('Eixos', [d.eixos, d.eixosCarreta].filter(Boolean).join(' + '))}${L('PBTC', d.pbtc ? d.pbtc + ' t' : '')}
     ${L('Proprietário', d.proprietario)}${L('CPF/CNPJ', d.proprietarioDoc)}${L('Carga', st.carga)}${L('Nota fiscal', st.nf ? 'Sim' : 'Isento')}
     ${L('Ida', st.de + ' x ' + st.para + (st.via ? ' (por ' + st.via + ')' : ''))}${L('Volta', st.para + ' x ' + st.de)}${L('Caminho', (o.nome || '') + (o.km ? ' · ' + Math.round(o.km) + ' km' : ''))}
-    ${L('Nome', st.nome)}${L('WhatsApp', st.tel)}${L('E-mail', st.email)}${L('Portal de AET', st.temCadastro ? 'login ' + st.login : 'criar cadastro')}</div>
+    ${L('Nome', st.nome)}${L('WhatsApp', st.tel)}${L('E-mail', st.email)}${L('Portal de AET', st.temCadastro ? 'login (CPF/CNPJ) ' + st.login : 'criar cadastro')}</div>
     ${(o.brs || []).length ? '<div class="ae-br">⚠️ Esse caminho passa por BR. A AET do Detran-CE cobre só as estaduais.</div>' : ''}
     <div class="ae-dica">⏱️ Pagando agora, sua AET fica pronta <b>${prazo()}</b> (depende também do sistema do Detran). Você recebe no e-mail e no WhatsApp.<br>Dúvida? Fale com a TRA: <a href="https://wa.me/${WHATS_TRA}" target="_blank" rel="noopener">WhatsApp (88) 9 8136-3953</a> · ${EMAIL_TRA}</div>
     <button class="ae-btn" id="ae-pagar">💳 Está tudo certo · Pagar ${PRECO} no Pix</button><button class="ae-btn sec" id="ae-v">✏️ Corrigir alguma coisa</button>${erroHtml()}</div>`;
