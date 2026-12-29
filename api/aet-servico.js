@@ -29,6 +29,23 @@ export default async function handler(req, res) {
       if (!r.ok) return responder(res, 400, { erro: r.erro || 'Não consegui bater o ponto.' });
       delete r.ok; return responder(res, 200, r);
     }
+    if (acao === 'conversa') { // 28/12: conversa sobre o caminho: responde e, se pedir mudança, devolve o roteiro novo
+      const o = b.opcao || {}, p = b.plano || {}, L = (A, n) => (Array.isArray(A) ? A : []).slice(0, n).map((x) => String(x || '').slice(0, 50));
+      const r = await painel({ tipo: 'aet_conversa', mensagem: String(b.mensagem || '').slice(0, 600), de: String(b.de || '').slice(0, 50), para: String(b.para || '').slice(0, 50),
+        plano: { ida: L(p.ida, 25), volta: L(p.volta, 25), evitar: L(p.evitar, 6) }, km: Number(o.km) || 0, brs: L(o.brs, 12),
+        linhas: (Array.isArray(o.linhas) ? o.linhas : []).slice(0, 120).map((l) => ({ mun: String(l.mun || '').slice(0, 40), rod: String(l.rod || '').slice(0, 10), t: Number(l.t) || 0 })),
+        historico: (Array.isArray(b.historico) ? b.historico : []).slice(-6).map((h) => ({ p: String(h.p || '').slice(0, 200), r: String(h.r || '').slice(0, 300) })) });
+      if (!r.ok) return responder(res, 400, { erro: r.erro || 'Não consegui responder agora.' });
+      delete r.ok; return responder(res, 200, r);
+    }
+    if (acao === 'duvida') { // 28/12: pergunta sobre o caminho, respondida sem refazer o mapa
+      const o = b.opcao || {};
+      const r = await painel({ tipo: 'aet_duvida', pergunta: String(b.pergunta || '').slice(0, 500), de: String(b.de || '').slice(0, 50), para: String(b.para || '').slice(0, 50), texto: String(b.texto || '').slice(0, 600),
+        km: Number(o.km) || 0, brs: (Array.isArray(o.brs) ? o.brs : []).slice(0, 12).map((x) => String(x).slice(0, 80)), linhas: (Array.isArray(o.linhas) ? o.linhas : []).slice(0, 120).map((l) => ({ mun: String(l.mun || '').slice(0, 40), rod: String(l.rod || '').slice(0, 10), t: Number(l.t) || 0 })),
+        historico: (Array.isArray(b.historico) ? b.historico : []).slice(-4).map((h) => ({ p: String(h.p || '').slice(0, 200), r: String(h.r || '').slice(0, 300) })) });
+      if (!r.ok) return responder(res, 400, { erro: r.erro || 'Não consegui responder agora.' });
+      return responder(res, 200, { resposta: r.resposta || '' });
+    }
     if (acao === 'entender') { // 28/12: a IA lê o "passando por" e devolve o roteiro pro cliente confirmar antes do mapa
       const r = await painel({ tipo: 'aet_entender', de: String(b.de || '').slice(0, 50), para: String(b.para || '').slice(0, 50), via: String(b.via || '').slice(0, 600), viaVolta: String(b.viaVolta || '').slice(0, 300), mesmo: b.mesmo !== false, ajuste: String(b.ajuste || '').slice(0, 300) });
       if (!r.ok) return responder(res, 502, { erro: r.erro || 'Não consegui entender o trecho.' });
