@@ -37,6 +37,7 @@ import { renderSimuladoExtra } from './pages/simulados-extra.js';
 import { renderTickerCotacoes } from './components/ticker-cotacoes.js';
 import { iniciarAnalytics, registrarPagina } from './services/analytics.js';
 import { iniciarIcones } from './components/icones.js';
+import { iniciarCupomLoja } from './components/cupom-loja.js';
 
 const app = document.getElementById('app');
 // 🔎 título e descrição padrão (as páginas institucionais trocam; ao sair delas, volta o padrão)
@@ -131,5 +132,6 @@ iniciarIcones(); // ícones profissionais no lugar dos emojis (src/components/ic
 renderNavbar();
 renderFooter();
 renderWhatsappFloat();
+iniciarCupomLoja(); // 🎁 31/12: depois de frete/vaga, presente de 15% na Loja do Alienígena (cupom SITETRA)
 renderTickerCotacoes();
 router();
