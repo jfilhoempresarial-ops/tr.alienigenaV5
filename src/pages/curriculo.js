@@ -2,6 +2,7 @@
 // O motorista preenche (ou manda o currículo antigo) → a IA monta → vê a PRÉVIA com marca d'água → paga no Pix → baixa o PDF.
 // Nada fica guardado no servidor: os dados ficam só no celular dele (e somem quando ele fecha a página).
 import { gerarLinkWhatsapp } from '../services/whatsapp.service.js';
+import { mostrarCupomLoja } from '../components/cupom-loja.js';
 import { buscarVagas, buscarOutrasVagas } from '../services/vagas.service.js';
 
 const WHATS_TRA = '5588981363953';
@@ -474,6 +475,7 @@ function etapaAnalise(pag) {
 
 function etapaEnviado(pag) {
   pag.querySelector('#cv-etapa').style.display = 'none';
+  setTimeout(() => mostrarCupomLoja('curriculo'), 2500); // 🎁 31/12: currículo enviado = presente da loja
   const el = pag.querySelector('#cv-res');
   window.scrollTo(0, 0);
   el.innerHTML = `
